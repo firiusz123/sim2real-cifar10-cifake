@@ -1,0 +1,73 @@
+"""Fixed index files: nested stratified subsets, 5 stratified folds per subset, Test-A/Test-B halves.
+
+All randomness comes from `split_seed`, never from the run seed.
+Subsets are nested (5% ⊂ 10% ⊂ 25% ⊂ 100%): one shuffle per class, take the first n.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+
+N_CLASSES = 10
+
+
+def level_subset(y: np.ndarray, level: int, seed: int) -> np.ndarray:
+    rng = np.random.default_rng(seed)
+    out = []
+    for c in range(N_CLASSES):
+        idx = np.flatnonzero(y == c)
+        idx = idx[rng.permutation(len(idx))]
+        n = int(round(len(idx) * level / 100))
+        out.append(idx[:n])
+    return np.sort(np.concatenate(out))
+
+
+def assign_folds(y: np.ndarray, idx: np.ndarray, n_folds: int, seed: int) -> np.ndarray:
+    """Fold id per entry of idx, stratified by class (counts per class differ by at most 1 across folds)."""
+    rng = np.random.default_rng(seed + 1)
+    folds = np.empty(len(idx), dtype=np.int64)
+    for c in range(N_CLASSES):
+        pos = np.flatnonzero(y[idx] == c)
+        pos = pos[rng.permutation(len(pos))]
+        folds[pos] = np.arange(len(pos)) % n_folds
+    return folds
+
+
+def split_test_halves(y_test: np.ndarray, seed: int) -> tuple[np.ndarray, np.ndarray]:
+    rng = np.random.default_rng(seed + 2)
+    a, b = [], []
+    for c in range(N_CLASSES):
+        idx = np.flatnonzero(y_test == c)
+        idx = idx[rng.permutation(len(idx))]
+        h = len(idx) // 2
+        a.append(idx[:h])
+        b.append(idx[h:])
+    return np.sort(np.concatenate(a)), np.sort(np.concatenate(b))
+
+
+def make_all(y_train: np.ndarray, y_test: np.ndarray, out_dir: Path, levels, n_folds: int, seed: int) -> None:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for lv in levels:
+        idx = level_subset(y_train, lv, seed)
+        folds = assign_folds(y_train, idx, n_folds, seed)
+        (out_dir / f"p{lv}.json").write_text(json.dumps({
+            "level": lv, "split_seed": seed, "n_folds": n_folds,
+            "indices": idx.tolist(), "fold": folds.tolist(),
+        }))
+    a, b = split_test_halves(y_test, seed)
+    (out_dir / "test_ab.json").write_text(json.dumps({"split_seed": seed, "test_a": a.tolist(), "test_b": b.tolist()}))
+
+
+def load_fold(split_dir: Path, level: int, fold: int) -> tuple[np.ndarray, np.ndarray]:
+    """Returns (train_idx, val_idx) into the 50k CIFAR-10 train set."""
+    d = json.loads((Path(split_dir) / f"p{level}.json").read_text())
+    idx, f = np.asarray(d["indices"]), np.asarray(d["fold"])
+    assert 0 <= fold < d["n_folds"]
+    return idx[f != fold], idx[f == fold]
+
+
+def load_test_half(split_dir: Path, name: str) -> np.ndarray:
+    assert name in ("test_a", "test_b"), name
+    return np.asarray(json.loads((Path(split_dir) / "test_ab.json").read_text())[name])

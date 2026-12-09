@@ -1,0 +1,8 @@
+# GenAI usage log
+
+One entry per session where a GenAI tool shaped code, design or text.
+
+| Date | Tool | What it did | What we checked / changed |
+|---|---|---|---|
+| 2026-12-09 | Claude Code | Reviewed C1 plan, wrote `plans/revised_plan.md` rev. 2 | Design choices agreed by the team (see §9 of the plan) |
+| 2026-12-09 | Claude Code | Lab 1 code skeleton: data splits, JPEG matching, leakage audit, corruptions, models, train/eval harness, pseudo-label pipeline, tests | Smoke test + pytest; team to review every module before Lab 2 |

@@ -1,0 +1,4 @@
+base: base.yaml
+variant: UB
+level: 100
+augment: true

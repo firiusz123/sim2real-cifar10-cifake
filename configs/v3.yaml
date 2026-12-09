@@ -1,0 +1,6 @@
+base: base.yaml
+variant: V3
+synth_ratio: 1
+tau: 0.90
+class_cap: true
+loss: ce

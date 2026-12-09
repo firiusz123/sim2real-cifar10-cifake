@@ -1,0 +1,8 @@
+# Lab 1 smoke test: tiny budget, 5% level, fold 0.
+base: base.yaml
+variant: V1
+level: 5
+fold: 0
+steps: {5: 200, 10: 200, 25: 200, 100: 200}
+eval_every: 100
+warmup_steps: 20

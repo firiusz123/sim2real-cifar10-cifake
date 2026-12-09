@@ -1,0 +1,6 @@
+base: base.yaml
+variant: V2
+synth_ratio: 1
+tau: 0.0
+class_cap: false
+loss: ce

@@ -1,0 +1,17 @@
+# Shared defaults. Every run = this file + a variant file + CLI overrides.
+paths:
+  cifar10: dataset
+  cifake: dataset/cifake
+  artifacts: artifacts
+  runs: runs
+n_folds: 5
+split_seed: 1234
+batch_size: 128
+steps: {5: 4000, 10: 6000, 25: 10000, 100: 20000}   # placeholder; lock in Lab 2 after timing
+lr: {cnn: 0.05, resnet18: 0.02}
+momentum: 0.9
+weight_decay: 5.0e-4
+warmup_steps: 200
+eval_every: 250
+num_workers: 4
+amp: true
