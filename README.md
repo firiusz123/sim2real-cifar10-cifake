@@ -84,3 +84,32 @@ uv run python -c "import numpy as np; from sklearn.metrics import classification
 | `uv run pytest` | Unit tests (splits, JPEG, corruptions, models, metrics, filter) |
 | `uv run python scripts/smoke.py` | Whole pipeline on real data, tiny budget, prints M1 checklist |
 | `uv run python scripts/smoke.py --dummy` | Same on fake look-alike data (no dataset needed) |
+
+## Results so far
+
+### Teachers (UB, 100 % real CIFAR-10, 3-fold CV)
+Scores are on each fold's **validation** set (16,660–16,670 images); the test halves are kept for the final report. Runs: `runs/<backbone>_p100_UB_f<fold>/`, full numbers in `artifacts/results/val_results.csv`.
+
+| Backbone | Fold 0 | Fold 1 | Fold 2 | Mean | Train time / fold |
+|---|---|---|---|---|---|
+| Scratch CNN | 88.52 % | 88.90 % | 88.82 % | **88.75 %** | ~1.5 min |
+| ResNet-18 (ImageNet, 3×3 stem) | 92.71 % | 92.92 % | 93.18 % | **92.93 %** | ~5 min |
+
+Robustness (val accuracy, mean of 3 folds):
+
+| Condition | CNN | ResNet-18 |
+|---|---|---|
+| clean | 88.8 % | 92.9 % |
+| noise σ 0.05 / 0.10 / 0.20 | 84.1 / 66.3 / 25.0 % | 89.6 / 71.8 / 22.5 % |
+| JPEG q 50 / 30 / 15 | 82.9 / 83.5 / 73.2 % | 87.9 / 87.3 / 72.4 % |
+| blur σ 0.5 / 1.0 / 1.5 | 87.2 / 54.8 / 31.9 % | 92.0 / 57.5 / 24.8 % |
+
+ResNet-18 is better on clean and mildly corrupted data; at the strongest level of each corruption the CNN holds up slightly better.
+
+### Teacher confusion matrices (val, row-normalised, mean of 3 folds)
+
+| Scratch CNN | ResNet-18 |
+|---|---|
+| ![CNN teacher confusion matrix](docs/figures/cm_cnn_teacher_val.png) | ![ResNet-18 teacher confusion matrix](docs/figures/cm_resnet18_teacher_val.png) |
+
+Both teachers are weakest on **cat ↔ dog** (ResNet-18: dog→cat 8.6 %, cat→dog 8.0 %), then bird. Vehicles are near-perfect. Expect the pseudo-labels of FAKE cats and dogs to be the noisiest, and the τ ≥ 0.90 filter to keep the fewest of them.
