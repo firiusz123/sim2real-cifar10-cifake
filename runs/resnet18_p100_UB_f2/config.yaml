@@ -1,0 +1,41 @@
+paths:
+  cifar10: dataset
+  cifake: dataset/cifake
+  artifacts: artifacts
+  runs: runs
+run_name: ''
+backbone: resnet18
+variant: UB
+level: 100
+fold: 2
+n_folds: 3
+split_seed: 1234
+teacher_run: ''
+synth_ratio: 0
+tau: 0.9
+class_cap: true
+loss: ce
+sce_alpha: 0.1
+sce_beta: 1.0
+augment: true
+randaugment_n: 2
+randaugment_m: 9
+mix_prob: 0.5
+mixup_alpha: 0.2
+cutmix_alpha: 1.0
+steps:
+  5: 4000
+  10: 6000
+  25: 10000
+  100: 20000
+batch_size: 128
+lr:
+  cnn: 0.05
+  resnet18: 0.02
+momentum: 0.9
+weight_decay: 0.0005
+warmup_steps: 200
+eval_every: 250
+num_workers: 16
+amp: true
+device: cuda
