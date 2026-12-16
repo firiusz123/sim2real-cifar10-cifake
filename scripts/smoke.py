@@ -24,10 +24,10 @@ if a.dummy:
     if not data.exists():
         subprocess.run([sys.executable, "scripts/make_dummy_data.py", str(data)], check=True)
     paths = [f"paths.cifar10={data}/cifar10", f"paths.cifake={data}/cifake",
-             f"paths.artifacts={root}/artifacts", f"paths.runs={root}/runs"]
-    art, runs = root / "artifacts", root / "runs"
+             f"paths.artifacts={root}/artifacts", f"paths.runs={root}/runs", f"paths.docs={root}/docs"]
+    art, runs, docs = root / "artifacts", root / "runs", root / "docs"
 else:
-    paths, art, runs = [], Path("artifacts"), Path("runs")
+    paths, art, runs, docs = [], Path("artifacts"), Path("runs"), Path("docs")
 
 
 def run(script, *args):
@@ -64,8 +64,8 @@ rows = list(csv.DictReader(open(art / "results" / "val_results.csv")))
 jq = json.loads((art / "jpeg_quality.json").read_text())
 norms = {bb: (s["mean"], s["std"]) for bb, s in shapes.items()}
 checks = {
-    "leakage audit report": (art / "audit" / "report.md").exists(),
-    "data quality report, no errors": (art / "quality" / "report.md").exists()
+    "leakage audit report": (docs / "leakage_audit" / "report.md").exists(),
+    "data quality report, no errors": (docs / "data_quality" / "report.md").exists()
     and not json.loads((art / "quality" / "summary.json").read_text())["errors"],
     f"JPEG quality fixed (q={jq['quality']}, {jq['share_at_mode']:.0%} of files)": jq["share_at_mode"] > 0.9,
     "same normalisation across backbones": len({json.dumps(v) for v in norms.values()}) == 1,

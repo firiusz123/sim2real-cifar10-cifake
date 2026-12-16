@@ -1,0 +1,241 @@
+{
+  "n_fake": 60000,
+  "threshold": 0.95,
+  "n_flagged": 0,
+  "per_ref": {
+    "test": {
+      "n_ref": 10000,
+      "n_flagged": 0,
+      "sim_max": 0.9245319366455078,
+      "sim_quantiles_50_90_99_999": [
+        0.7666,
+        0.8257,
+        0.8678,
+        0.8927
+      ],
+      "top": [
+        {
+          "fake": "train/FAKE/4042 (10).jpg",
+          "ref_idx": 6840,
+          "sim": 0.9245319366455078
+        },
+        {
+          "fake": "test/FAKE/65 (10).jpg",
+          "ref_idx": 8406,
+          "sim": 0.9090570211410522
+        },
+        {
+          "fake": "train/FAKE/1606 (9).jpg",
+          "ref_idx": 9846,
+          "sim": 0.9079599380493164
+        },
+        {
+          "fake": "train/FAKE/2478 (10).jpg",
+          "ref_idx": 3982,
+          "sim": 0.9076961278915405
+        },
+        {
+          "fake": "train/FAKE/3894 (10).jpg",
+          "ref_idx": 6840,
+          "sim": 0.9043078422546387
+        },
+        {
+          "fake": "test/FAKE/469 (10).jpg",
+          "ref_idx": 6840,
+          "sim": 0.9041724801063538
+        },
+        {
+          "fake": "test/FAKE/102 (8).jpg",
+          "ref_idx": 5768,
+          "sim": 0.9039334058761597
+        },
+        {
+          "fake": "test/FAKE/428 (10).jpg",
+          "ref_idx": 9249,
+          "sim": 0.9035449028015137
+        },
+        {
+          "fake": "train/FAKE/2205 (10).jpg",
+          "ref_idx": 6840,
+          "sim": 0.9025594592094421
+        },
+        {
+          "fake": "train/FAKE/3523 (9).jpg",
+          "ref_idx": 3585,
+          "sim": 0.9022746682167053
+        },
+        {
+          "fake": "train/FAKE/3883 (10).jpg",
+          "ref_idx": 6059,
+          "sim": 0.9017820358276367
+        },
+        {
+          "fake": "train/FAKE/4699 (8).jpg",
+          "ref_idx": 7658,
+          "sim": 0.9017047882080078
+        },
+        {
+          "fake": "train/FAKE/5700 (8).jpg",
+          "ref_idx": 3592,
+          "sim": 0.9011539220809937
+        },
+        {
+          "fake": "train/FAKE/2395 (10).jpg",
+          "ref_idx": 4168,
+          "sim": 0.9011507630348206
+        },
+        {
+          "fake": "test/FAKE/821 (2).jpg",
+          "ref_idx": 7136,
+          "sim": 0.9009989500045776
+        },
+        {
+          "fake": "train/FAKE/2673 (10).jpg",
+          "ref_idx": 4324,
+          "sim": 0.9008364081382751
+        },
+        {
+          "fake": "train/FAKE/4981 (9).jpg",
+          "ref_idx": 3585,
+          "sim": 0.9007511138916016
+        },
+        {
+          "fake": "train/FAKE/1477 (10).jpg",
+          "ref_idx": 3126,
+          "sim": 0.9007378816604614
+        },
+        {
+          "fake": "train/FAKE/4825 (3).jpg",
+          "ref_idx": 4003,
+          "sim": 0.9002187252044678
+        },
+        {
+          "fake": "train/FAKE/4419 (10).jpg",
+          "ref_idx": 6840,
+          "sim": 0.9001784920692444
+        }
+      ]
+    },
+    "train": {
+      "n_ref": 50000,
+      "n_flagged": 0,
+      "sim_max": 0.9296578168869019,
+      "sim_quantiles_50_90_99_999": [
+        0.7867,
+        0.8422,
+        0.8799,
+        0.9019
+      ],
+      "top": [
+        {
+          "fake": "test/FAKE/717 (9).jpg",
+          "ref_idx": 45386,
+          "sim": 0.9296578168869019
+        },
+        {
+          "fake": "train/FAKE/1116 (9).jpg",
+          "ref_idx": 45386,
+          "sim": 0.9264559149742126
+        },
+        {
+          "fake": "train/FAKE/5549 (9).jpg",
+          "ref_idx": 26369,
+          "sim": 0.9215224385261536
+        },
+        {
+          "fake": "test/FAKE/313 (9).jpg",
+          "ref_idx": 49134,
+          "sim": 0.9203407168388367
+        },
+        {
+          "fake": "test/FAKE/667 (9).jpg",
+          "ref_idx": 28707,
+          "sim": 0.9200552701950073
+        },
+        {
+          "fake": "train/FAKE/2478 (10).jpg",
+          "ref_idx": 27025,
+          "sim": 0.9193666577339172
+        },
+        {
+          "fake": "train/FAKE/2381 (10).jpg",
+          "ref_idx": 23645,
+          "sim": 0.9177121520042419
+        },
+        {
+          "fake": "train/FAKE/4022 (10).jpg",
+          "ref_idx": 21690,
+          "sim": 0.9167454242706299
+        },
+        {
+          "fake": "test/FAKE/738 (9).jpg",
+          "ref_idx": 18609,
+          "sim": 0.9166557192802429
+        },
+        {
+          "fake": "train/FAKE/1245 (9).jpg",
+          "ref_idx": 45148,
+          "sim": 0.9137282967567444
+        },
+        {
+          "fake": "train/FAKE/2722 (10).jpg",
+          "ref_idx": 3477,
+          "sim": 0.9125320911407471
+        },
+        {
+          "fake": "train/FAKE/3662 (10).jpg",
+          "ref_idx": 17371,
+          "sim": 0.9122536778450012
+        },
+        {
+          "fake": "train/FAKE/1463 (10).jpg",
+          "ref_idx": 26057,
+          "sim": 0.912205696105957
+        },
+        {
+          "fake": "train/FAKE/4810.jpg",
+          "ref_idx": 12640,
+          "sim": 0.9121918082237244
+        },
+        {
+          "fake": "train/FAKE/1205 (3).jpg",
+          "ref_idx": 47,
+          "sim": 0.9119281768798828
+        },
+        {
+          "fake": "train/FAKE/4042 (10).jpg",
+          "ref_idx": 13910,
+          "sim": 0.9118571281433105
+        },
+        {
+          "fake": "train/FAKE/1847 (9).jpg",
+          "ref_idx": 4575,
+          "sim": 0.9114298224449158
+        },
+        {
+          "fake": "train/FAKE/4211 (9).jpg",
+          "ref_idx": 12351,
+          "sim": 0.9112804532051086
+        },
+        {
+          "fake": "train/FAKE/1118 (9).jpg",
+          "ref_idx": 5987,
+          "sim": 0.9112199544906616
+        },
+        {
+          "fake": "train/FAKE/3327 (9).jpg",
+          "ref_idx": 46670,
+          "sim": 0.9111444354057312
+        }
+      ]
+    }
+  },
+  "test_vs_train": {
+    "n_above": 98,
+    "sim_max": 0.9868230223655701,
+    "per_half": {
+      "test_a": 49,
+      "test_b": 49
+    }
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "near_threshold": 0.98,
+  "degenerate_rule": {
+    "min_std": 4.0,
+    "min_colours": 16,
+    "dark_mean": 8.0,
+    "bright_mean": 247.0
+  },
+  "sizes": {
+    "train": 50000,
+    "test": 10000,
+    "fake": 60000
+  },
+  "exact_dup_groups": {
+    "train": 0,
+    "test": 0,
+    "fake": 1336
+  },
+  "exact_dup_images": {
+    "train": 0,
+    "test": 0,
+    "fake": 2672
+  },
+  "exact_cross": {
+    "test-train": 0,
+    "fake-train": 0,
+    "fake-test": 0
+  },
+  "label_conflicts": {
+    "train": 0,
+    "test": 0
+  },
+  "near_dup_pairs": {
+    "train": 55,
+    "test": 4,
+    "fake": 1347
+  },
+  "near_cross": {
+    "test-train": 19,
+    "fake-train": 0,
+    "fake-test": 0
+  },
+  "degenerate": {
+    "train": {
+      "low_contrast": 0,
+      "few_colours": 0,
+      "too_dark": 1,
+      "too_bright": 2
+    },
+    "test": {
+      "low_contrast": 0,
+      "few_colours": 0,
+      "too_dark": 0,
+      "too_bright": 1
+    },
+    "fake": {
+      "low_contrast": 0,
+      "few_colours": 0,
+      "too_dark": 0,
+      "too_bright": 0
+    }
+  },
+  "pixel_stats": {
+    "train": {
+      "mean": 120.71,
+      "std": 53.82,
+      "colours_median": 973
+    },
+    "test": {
+      "mean": 121.53,
+      "std": 53.81,
+      "colours_median": 973
+    },
+    "fake": {
+      "mean": 109.21,
+      "std": 56.39,
+      "colours_median": 944
+    }
+  },
+  "cifar_split_leaks": {
+    "p5": [
+      0,
+      0,
+      0
+    ],
+    "p10": [
+      1,
+      0,
+      1
+    ],
+    "p25": [
+      4,
+      3,
+      3
+    ],
+    "p100": [
+      29,
+      26,
+      25
+    ],
+    "test_with_train_twin": {
+      "test_a": 6,
+      "test_b": 13
+    }
+  },
+  "fake_dropped": 1347,
+  "fake_drop_by_reason": {
+    "exact_dup_of": 1336,
+    "near_dup_of": 11
+  },
+  "fake_kept": 58653,
+  "warnings": [],
+  "errors": []
+}

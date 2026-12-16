@@ -1,0 +1,482 @@
+{
+  "pool_size": 58653,
+  "tau": 0.9,
+  "teachers": [
+    "cnn_p100_UB_f0",
+    "cnn_p100_UB_f1",
+    "cnn_p100_UB_f2",
+    "resnet18_p100_UB_f0",
+    "resnet18_p100_UB_f1",
+    "resnet18_p100_UB_f2"
+  ],
+  "sizes": {
+    "cnn_p100_UB_f0": {
+      "V2": 58653,
+      "tau_only": 27942,
+      "V3_V4": 14060
+    },
+    "cnn_p100_UB_f1": {
+      "V2": 58653,
+      "tau_only": 33220,
+      "V3_V4": 15770
+    },
+    "cnn_p100_UB_f2": {
+      "V2": 58653,
+      "tau_only": 37314,
+      "V3_V4": 19110
+    },
+    "resnet18_p100_UB_f0": {
+      "V2": 58653,
+      "tau_only": 50046,
+      "V3_V4": 34680
+    },
+    "resnet18_p100_UB_f1": {
+      "V2": 58653,
+      "tau_only": 40788,
+      "V3_V4": 22610
+    },
+    "resnet18_p100_UB_f2": {
+      "V2": 58653,
+      "tau_only": 47611,
+      "V3_V4": 32190
+    }
+  },
+  "agreement_all": 0.7747600293250132,
+  "agreement_within_backbone": {
+    "cnn": 0.8352343443643121,
+    "resnet18": 0.8866554140453173
+  },
+  "majority_cnn_vs_resnet": 0.9018976011457215,
+  "pairwise_agreement": [
+    [
+      1.0,
+      0.8822,
+      0.8859,
+      0.8776,
+      0.8748,
+      0.8734
+    ],
+    [
+      0.8822,
+      1.0,
+      0.8854,
+      0.8772,
+      0.883,
+      0.8766
+    ],
+    [
+      0.8859,
+      0.8854,
+      1.0,
+      0.8801,
+      0.8799,
+      0.8854
+    ],
+    [
+      0.8776,
+      0.8772,
+      0.8801,
+      1.0,
+      0.9229,
+      0.9232
+    ],
+    [
+      0.8748,
+      0.883,
+      0.8799,
+      0.9229,
+      1.0,
+      0.9166
+    ],
+    [
+      0.8734,
+      0.8766,
+      0.8854,
+      0.9232,
+      0.9166,
+      1.0
+    ]
+  ],
+  "per_class": [
+    {
+      "class": "airplane",
+      "majority_n": 8571,
+      "all_agree": 0.6909345467273363,
+      "cnn_share": 0.1510863326115743,
+      "cnn_kept_tau": 0.4565302902069819,
+      "resnet18_share": 0.1347870810813883,
+      "resnet18_kept_tau": 0.7150601135005729
+    },
+    {
+      "class": "automobile",
+      "majority_n": 5990,
+      "all_agree": 0.8889816360601002,
+      "cnn_share": 0.10185327263737576,
+      "cnn_kept_tau": 0.7064211262571152,
+      "resnet18_share": 0.10121107758057275,
+      "resnet18_kept_tau": 0.8680060038197644
+    },
+    {
+      "class": "bird",
+      "majority_n": 4867,
+      "all_agree": 0.6394082597082391,
+      "cnn_share": 0.08470723293494507,
+      "cnn_kept_tau": 0.4608176583101245,
+      "resnet18_share": 0.08632692843219159,
+      "resnet18_kept_tau": 0.6889314027136381
+    },
+    {
+      "class": "cat",
+      "majority_n": 6527,
+      "all_agree": 0.7210050559215566,
+      "cnn_share": 0.10816724350558937,
+      "cnn_kept_tau": 0.5445512331118177,
+      "resnet18_share": 0.10997448269199077,
+      "resnet18_kept_tau": 0.7703252312729134
+    },
+    {
+      "class": "deer",
+      "majority_n": 6199,
+      "all_agree": 0.8636876915631554,
+      "cnn_share": 0.10584283838848822,
+      "cnn_kept_tau": 0.6795621360356776,
+      "resnet18_share": 0.10557004756789934,
+      "resnet18_kept_tau": 0.8663374733527052
+    },
+    {
+      "class": "dog",
+      "majority_n": 4226,
+      "all_agree": 0.6601987695220066,
+      "cnn_share": 0.07153370955734006,
+      "cnn_kept_tau": 0.3894345202883078,
+      "resnet18_share": 0.07449462658914861,
+      "resnet18_kept_tau": 0.6816891343180961
+    },
+    {
+      "class": "frog",
+      "majority_n": 5260,
+      "all_agree": 0.7798479087452471,
+      "cnn_share": 0.08526986400240966,
+      "cnn_kept_tau": 0.5473698848469907,
+      "resnet18_share": 0.09273182957393485,
+      "resnet18_kept_tau": 0.8370285127096273
+    },
+    {
+      "class": "horse",
+      "majority_n": 5853,
+      "all_agree": 0.8211173757047668,
+      "cnn_share": 0.09809103257008735,
+      "cnn_kept_tau": 0.6175898377242459,
+      "resnet18_share": 0.10172256036917691,
+      "resnet18_kept_tau": 0.8241467967784665
+    },
+    {
+      "class": "ship",
+      "majority_n": 5703,
+      "all_agree": 0.8214974574785201,
+      "cnn_share": 0.10260344739399518,
+      "cnn_kept_tau": 0.5536375658160729,
+      "resnet18_share": 0.09825584369085981,
+      "resnet18_kept_tau": 0.7808387699324415
+    },
+    {
+      "class": "truck",
+      "majority_n": 5457,
+      "all_agree": 0.8502840388491846,
+      "cnn_share": 0.09084502639819504,
+      "cnn_kept_tau": 0.6289824692592986,
+      "resnet18_share": 0.09492552242283714,
+      "resnet18_kept_tau": 0.8208363492171292
+    }
+  ],
+  "diagnostics": {
+    "cnn_p100_UB_f0": {
+      "tau": 0.9,
+      "teacher_val_acc": 0.8852429514097181,
+      "teacher_val_acc_at_tau": 0.9915929686647014,
+      "val_share_at_tau": 0.5494301139772045,
+      "fake_share_at_tau": 0.47639506930591785,
+      "fake_mean_conf": 0.8074539303779602,
+      "val_mean_conf": 0.8297057747840881,
+      "fake_pool_size": 58653,
+      "fake_class_counts_all": [
+        9382,
+        5939,
+        4616,
+        6377,
+        6141,
+        4277,
+        4867,
+        5705,
+        6029,
+        5320
+      ],
+      "fake_class_counts_tau": [
+        3296,
+        3597,
+        1959,
+        3185,
+        3593,
+        1406,
+        2210,
+        3085,
+        2788,
+        2823
+      ],
+      "fake_class_counts_tau_cap": [
+        1406,
+        1406,
+        1406,
+        1406,
+        1406,
+        1406,
+        1406,
+        1406,
+        1406,
+        1406
+      ],
+      "cap_error": null,
+      "teacher_run": "runs/cnn_p100_UB_f0"
+    },
+    "cnn_p100_UB_f1": {
+      "tau": 0.9,
+      "teacher_val_acc": 0.8890221955608878,
+      "teacher_val_acc_at_tau": 0.9898999523582659,
+      "val_share_at_tau": 0.6295740851829634,
+      "fake_share_at_tau": 0.566381941247677,
+      "fake_mean_conf": 0.8357576131820679,
+      "val_mean_conf": 0.8551954030990601,
+      "fake_pool_size": 58653,
+      "fake_class_counts_all": [
+        8615,
+        6072,
+        5131,
+        6306,
+        6232,
+        4160,
+        5064,
+        5800,
+        6039,
+        5234
+      ],
+      "fake_class_counts_tau": [
+        4152,
+        4340,
+        2408,
+        3323,
+        4418,
+        1577,
+        2747,
+        3525,
+        3406,
+        3324
+      ],
+      "fake_class_counts_tau_cap": [
+        1577,
+        1577,
+        1577,
+        1577,
+        1577,
+        1577,
+        1577,
+        1577,
+        1577,
+        1577
+      ],
+      "cap_error": null,
+      "teacher_run": "runs/cnn_p100_UB_f1"
+    },
+    "cnn_p100_UB_f2": {
+      "tau": 0.9,
+      "teacher_val_acc": 0.888235294117647,
+      "teacher_val_acc_at_tau": 0.9864094695309075,
+      "val_share_at_tau": 0.6845738295318127,
+      "fake_share_at_tau": 0.6361822924658586,
+      "fake_mean_conf": 0.8626230359077454,
+      "val_mean_conf": 0.8776989579200745,
+      "fake_pool_size": 58653,
+      "fake_class_counts_all": [
+        8588,
+        5911,
+        5158,
+        6350,
+        6251,
+        4150,
+        5073,
+        5755,
+        5986,
+        5431
+      ],
+      "fake_class_counts_tau": [
+        4606,
+        4722,
+        2521,
+        3856,
+        4655,
+        1911,
+        3275,
+        4053,
+        3798,
+        3917
+      ],
+      "fake_class_counts_tau_cap": [
+        1911,
+        1911,
+        1911,
+        1911,
+        1911,
+        1911,
+        1911,
+        1911,
+        1911,
+        1911
+      ],
+      "cap_error": null,
+      "teacher_run": "runs/cnn_p100_UB_f2"
+    },
+    "resnet18_p100_UB_f0": {
+      "tau": 0.9,
+      "teacher_val_acc": 0.9271145770845831,
+      "teacher_val_acc_at_tau": 0.9731054674201675,
+      "val_share_at_tau": 0.8810437912417517,
+      "fake_share_at_tau": 0.8532555879494655,
+      "fake_mean_conf": 0.9442364573478699,
+      "val_mean_conf": 0.9547519087791443,
+      "fake_pool_size": 58653,
+      "fake_class_counts_all": [
+        7756,
+        5960,
+        5155,
+        6534,
+        6203,
+        4327,
+        5472,
+        5894,
+        5721,
+        5631
+      ],
+      "fake_class_counts_tau": [
+        6050,
+        5459,
+        3884,
+        5384,
+        5696,
+        3468,
+        4940,
+        5299,
+        4904,
+        4962
+      ],
+      "fake_class_counts_tau_cap": [
+        3468,
+        3468,
+        3468,
+        3468,
+        3468,
+        3468,
+        3468,
+        3468,
+        3468,
+        3468
+      ],
+      "cap_error": null,
+      "teacher_run": "runs/resnet18_p100_UB_f0"
+    },
+    "resnet18_p100_UB_f1": {
+      "tau": 0.9,
+      "teacher_val_acc": 0.9291541691661668,
+      "teacher_val_acc_at_tau": 0.9878741366078281,
+      "val_share_at_tau": 0.7816436712657469,
+      "fake_share_at_tau": 0.6954119993862207,
+      "fake_mean_conf": 0.88141930103302,
+      "val_mean_conf": 0.9030129313468933,
+      "fake_pool_size": 58653,
+      "fake_class_counts_all": [
+        8127,
+        5955,
+        5110,
+        6519,
+        6186,
+        4284,
+        5320,
+        5975,
+        5694,
+        5483
+      ],
+      "fake_class_counts_tau": [
+        5173,
+        4829,
+        3059,
+        4484,
+        4838,
+        2261,
+        3942,
+        4296,
+        3821,
+        4085
+      ],
+      "fake_class_counts_tau_cap": [
+        2261,
+        2261,
+        2261,
+        2261,
+        2261,
+        2261,
+        2261,
+        2261,
+        2261,
+        2261
+      ],
+      "cap_error": null,
+      "teacher_run": "runs/resnet18_p100_UB_f1"
+    },
+    "resnet18_p100_UB_f2": {
+      "tau": 0.9,
+      "teacher_val_acc": 0.9317527010804322,
+      "teacher_val_acc_at_tau": 0.9831938732094738,
+      "val_share_at_tau": 0.8464585834333733,
+      "fake_share_at_tau": 0.8117402349410943,
+      "fake_mean_conf": 0.9230230450630188,
+      "val_mean_conf": 0.9359615445137024,
+      "fake_pool_size": 58653,
+      "fake_class_counts_all": [
+        7834,
+        5894,
+        4925,
+        6298,
+        6187,
+        4497,
+        5525,
+        6030,
+        5874,
+        5589
+      ],
+      "fake_class_counts_tau": [
+        5708,
+        5170,
+        3520,
+        5033,
+        5560,
+        3219,
+        4792,
+        5152,
+        4783,
+        4674
+      ],
+      "fake_class_counts_tau_cap": [
+        3219,
+        3219,
+        3219,
+        3219,
+        3219,
+        3219,
+        3219,
+        3219,
+        3219,
+        3219
+      ],
+      "cap_error": null,
+      "teacher_run": "runs/resnet18_p100_UB_f2"
+    }
+  }
+}

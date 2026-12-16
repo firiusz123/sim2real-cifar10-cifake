@@ -19,6 +19,7 @@ class Paths:
     cifake: str = "dataset/cifake"            # holds {train,test}/{REAL,FAKE}/
     artifacts: str = "artifacts"
     runs: str = "runs"
+    docs: str = "docs"                        # human-readable reports (committed); pipeline files stay in artifacts
 
 
 @dataclass

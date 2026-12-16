@@ -4,6 +4,7 @@ paths:
   cifake: dataset/cifake
   artifacts: artifacts
   runs: runs
+  docs: docs
 n_folds: 3
 split_seed: 1234
 batch_size: 128
