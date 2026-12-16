@@ -13,5 +13,5 @@ momentum: 0.9
 weight_decay: 5.0e-4
 warmup_steps: 200
 eval_every: 250
-num_workers: 4
+num_workers: 16
 amp: true
