@@ -20,7 +20,7 @@ This document revises the original plan (`plans/overview/Project Plan - Sim2Real
 **Two separate studies.** The design runs once with a **scratch CNN** and once with an **ImageNet-pretrained ResNet-18**. Teacher and student always share the architecture, so no cross-architecture distillation takes place. Comparing the two studies shows how teacher quality and backbone affect whether synthetic data is a rescue or a trap.
 
 **Success criteria.**
-- A reproducible 5-fold benchmark.
+- A reproducible 3-fold benchmark.
 - A rescue/trap verdict per backbone × scarcity level, using the rule defined in advance in Section 6.
 - Clean-to-corrupted robustness drop (Δ).
 - A failure-mode analysis.
@@ -41,7 +41,7 @@ This document revises the original plan (`plans/overview/Project Plan - Sim2Real
 | Item | Decision |
 |---|---|
 | Real training subsets | Stratified **5% (250/class), 10% (500/class), 25% (1,250/class)**, plus 100% for the upper bound. **One fixed subset per scarcity level**, saved as an index file and shared by every variant and seed. |
-| Validation set | **5-fold stratified cross-validation** of each subset (incl. 100%). In fold *k*, fold *k* (20%) is the validation set (early stopping and checkpoint choice only) and the other 4 folds are the training set. |
+| Validation set | **3-fold stratified cross-validation** of each subset (incl. 100%). In fold *k*, fold *k* (≈33%) is the validation set (early stopping and checkpoint choice only) and the other 2 folds are the training set. |
 | Test sets | Official CIFAR-10 test set (10,000 images), split once into two fixed, stratified, disjoint halves: **Test-A** (5,000, 500/class) for the real-only models (V0, V1, UB) and **Test-B** (5,000) for the fake:real models (V2–V4, V4-1:4). V1 and UB are also scored on Test-B, so the rescue/trap verdict and the gap-closed ratio use the same images. Never used for any selection. |
 | Synthetic pool | **CIFAKE FAKE only** (train + test folders, ~60k). An assert in the loader ensures no CIFAKE REAL file is ever read, because CIFAKE REAL *is* CIFAR-10, including its test set. |
 | JPEG matching | CIFAKE ships as JPEG. Estimate its quality from the quantization tables (`PIL.Image.open(f).quantization`). **Re-encode all real training and validation images at that quality, for every variant**, so the file format can't act as a real-vs-fake cue. The test set is **not** re-encoded. |
@@ -76,9 +76,9 @@ Students are **never** initialized from their teacher's weights. That would copy
 
 **Classical augmentation** is applied from V1 onwards to real and synthetic images alike. No noise, blur or JPEG augmentation is used in training, so the corruption test conditions stay unseen.
 
-**Folds.** Five folds (0–4) per configuration replace separate seeds. Fold *k* fixes the train/validation split and uses run seed *k* (weight initialization, data order, augmentation). The real subset itself never changes.
+**Folds.** Three folds (0–2) per configuration replace separate seeds. Fold *k* fixes the train/validation split and uses run seed *k* (weight initialization, data order, augmentation). The real subset itself never changes.
 
-**Run count (approx.).** CNN: 5 variants × 3 scarcity levels × 5 folds = 75. ResNet: 75 + 15 (1:4) = 90. Upper bounds: 2 × 5 = 10. Total ≈ **175 runs**, mostly cheap CNN runs.
+**Run count (approx.).** CNN: 5 variants × 3 scarcity levels × 3 folds = 45. ResNet: 45 + 9 (1:4) = 54. Upper bounds (= teachers): 2 × 3 = 6. Total ≈ **105 runs**, mostly cheap CNN runs.
 
 ---
 
@@ -118,7 +118,7 @@ Corruptions are deterministic (seeded) and generated once, then cached.
 | Predicted class distribution of the FAKE pool, before and after filtering | Class imbalance; basis for the per-class cap |
 
 ### 6.4 Rescue-or-trap rule (decided in advance)
-For each backbone × scarcity level, compare the **best synthetic variant (V2–V4) with the real-only V1** at the same level on clean **Test-B** accuracy (mean over 5 folds):
+For each backbone × scarcity level, compare the **best synthetic variant (V2–V4) with the real-only V1** at the same level on clean **Test-B** accuracy (mean over 3 folds):
 
 - **Rescue:** student ≥ V1 + 1.0 percentage point **and** the fold ranges (min–max) don't overlap.
 - **Trap:** student ≤ V1 − 1.0 percentage point **and** the fold ranges don't overlap.
@@ -146,7 +146,7 @@ also optional 2D FFT spectra: real vs. FAKE images and clean vs. corrupted test 
 | Lab | Student A (Data, Baselines & Evaluation) | Student B (CIFAKE Pipeline, Synthetic Runs & Diagnostics) | Sync gate |
 |---|---|---|---|
 | **Lab 1** (Tasks 7–8, start of 9) | Fixed stratified subsets + validation splits (index files). JPEG re-encoding of real images. Classical augmentation pipeline. Scratch CNN. Shared training/logging harness with the fixed-steps budget. Smoke-test run. | Load the FAKE pool (with the REAL-exclusion assert); estimate JPEG quality. Embedding-based leakage audit. Deterministic corruption suite. ResNet-18 with 3×3 stem. Pseudo-labelling + filtering + per-class-cap pipeline, tested on the smoke-test model. | **M1:** leakage audit report; matching tensor shapes and normalization; JPEG quality confirmed; both models evaluate cleanly on clean + corrupted val; pseudo-label pipeline runs end to end. |
-| **Lab 2** (Tasks 9–10) | **First:** train all **UB teachers** (2 backbones × 5 folds = 10 runs, the longest ones) and hand them to B. Then V0 and V1 runs. Export `results_trackA.csv`. | **Once teachers are available:** generate the 10 pseudo-labelled pools + diagnostics (Section 6.3). Run V2, V3, V4 and V4-1:4. Run the unified clean + corrupted evaluation for all checkpoints → `master_results.csv`. | **M2:** `master_results.csv` complete, with no NaNs and 5-fold mean ± std for every variant; all `.npz` probability files present. |
+| **Lab 2** (Tasks 9–10) | **First:** train all **UB teachers** (2 backbones × 3 folds = 6 runs, the longest ones) and hand them to B. Then V0 and V1 runs. Export `results_trackA.csv`. | **Once teachers are available:** generate the 6 pseudo-labelled pools + diagnostics (Section 6.3). Run V2, V3, V4 and V4-1:4. Run the unified clean + corrupted evaluation for all checkpoints → `master_results.csv`. | **M2:** `master_results.csv` complete, with no NaNs and 5-fold mean ± std for every variant; all `.npz` probability files present. |
 | **Lab 3** (Tasks 10–11) | Learning curves, headline plot, robustness curves, compute vs. accuracy table. Apply the rescue/trap rule. Draft report Sections 1–5. Run 1 targeted follow-up ablation. | Confusion + difference matrices, pseudo-label diagnostics. Draft report Section 6. Lead the teacher consultation. | **M3:** Sections 1–6 drafted with figures; teacher feedback logged as action items. |
 | **Lab 4** (Task 12) | Joint defense: problem framing, controls, learning curves, recommendation matrix. Answers questions on B's work. | Joint defense: leakage audit, synthetic results, failure modes, limitations, GenAI log. Answers questions on A's work. | **M4 (pre-Lab 4):** 7-section report + runnable repo + GenAI note + "who did what"; both students pass the blind code-swap Q&A. |
 
@@ -159,10 +159,10 @@ also optional 2D FFT spectra: real vs. FAKE images and clean vs. corrupted test 
 1. **Select topic:** Theme 5.6, *Sim2Real Rescue or Trap*; get teacher approval.
 2. **Aim & scope:** Section 1 of this plan, including the rescue/trap rule (Section 6.4).
 3. **Approach:** PyTorch / Torchvision / scikit-learn. Scratch CNN and ResNet-18 (3×3 stem, 32×32). Pseudo-labelling with a same-architecture teacher trained on 100% of CIFAR-10 (knowledge leakage accepted and reported). Metrics: accuracy, Macro-F1, macro ROC-AUC, ECE, Δ.
-4. **Experiments:** lock the matrix in Section 4 (V0–V4, V4-1:4, UB × 3 scarcity levels × 5 folds × 2 backbones) and the test conditions in Section 6.1.
+4. **Experiments:** lock the matrix in Section 4 (V0–V4, V4-1:4, UB × 3 scarcity levels × 3 folds × 2 backbones) and the test conditions in Section 6.1.
 5. **Order of work:** as in Section 7.
 6. **Team plan:** lock the Lab table; set up the repo with the config schema and `genai_log.md`; get C1 sign-off.
-7. **Data (Lab 1):** download CIFAR-10 and CIFAKE FAKE; leakage audit; fixed subsets, 5-fold splits and Test-A/Test-B halves; JPEG quality estimate and re-encoding; class-balance check.
+7. **Data (Lab 1):** download CIFAR-10 and CIFAKE FAKE; leakage audit; fixed subsets, 3-fold splits and Test-A/Test-B halves; JPEG quality estimate and re-encoding; class-balance check.
 8. **Inputs (Lab 1):** normalization, classical augmentation, corruption suite, 3×3 stem verification.
 9. **Models (Lab 1–2):** training harness with fixed steps, scratch CNN, ResNet-18, pseudo-labelling + τ filter + per-class cap + Symmetric CE.
 10. **Experiments (Lab 2 – start of Lab 3):** UB teachers first, then all remaining runs. Unified evaluation into `master_results.csv` and `.npz` files. One targeted ablation.
@@ -188,11 +188,11 @@ also optional 2D FFT spectra: real vs. FAKE images and clean vs. corrupted test 
 | 3 | Label Smoothing *or* Symmetric CE | Symmetric CE only | Label smoothing changes ECE by itself |
 | 4 | Same number of epochs for all variants | Same number of training steps | Synthetic mixes would otherwise get 2–5× more training |
 | 5 | Hash-based "0% overlap with CIFAKE pool" | FAKE-only, embedding-based near-duplicate audit; REAL-exclusion assert | CIFAKE REAL = CIFAR-10; exact hashes can't detect near-duplicates |
-| 6 | Large locked validation set | 5-fold CV within each subset (20% validation per fold) | Matches the scarcity setting; every real image is used for validation once |
+| 6 | Large locked validation set | 3-fold CV within each subset (≈33% validation per fold) | Matches the scarcity setting; every real image is used for validation once |
 | 7 | Teachers and synthetic runs in parallel in Lab 2 | UB teachers first, then pseudo-labelling | Synthetic runs depend on the teachers |
 | 8 | "Engineering decision rule" not defined | Rescue/trap rule fixed in advance (Section 6.4) | Prevents deciding the verdict after seeing the results |
 | 9 | CIFAKE JPEG format not considered | Real images re-encoded at the matching JPEG quality | File format would otherwise act as a real-vs-fake cue and distort the JPEG robustness test |
-| 10 | Seeds not defined | One fixed subset per level; 5 folds (run seed = fold), mean ± std over all | Same data for every variant; no picking the best run |
+| 10 | Seeds not defined | One fixed subset per level; 3 folds (run seed = fold), mean ± std over all | Same data for every variant; no picking the best run |
 | 11 | 3×3 stem vs. upsampling open | 3×3 stem at 32×32 | Compute budget |
 | 12 | Manual check of 50 pseudo-labels | Label-free diagnostics (Section 6.3) | No ground truth; manual labelling not worth the effort |
 | 13 | Upper bound "same model" | One UB per backbone | Two studies |
