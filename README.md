@@ -56,7 +56,19 @@ for bb in cnn resnet18; do for f in 0 1 2; do uv run python scripts/train.py --c
 for bb in cnn resnet18; do for f in 0 1 2; do uv run python scripts/pseudo_label.py --teacher runs/${bb}_p100_UB_f$f; done; done
 ```
 
+## Cross-validation report (teachers)
+```bash
+uv run python scripts/cv_report.py
+```
+Scores every `*_p100_UB_f*` run (CNN and ResNet-18) on its own val fold, clean + 9 corruptions, and checks the
+splits/JPEG pool are the ones used in training → `artifacts/results/cv_teachers/` (`report.md`, figures, `cv_folds.csv`).
+Validation folds only; the test halves stay untouched.
+
 ## Pseudo-label (before V2–V4)
+Compare all labelled pools (agreement, class balance, V2/V3 set sizes) → `artifacts/results/pseudo_labels/`:
+```bash
+uv run python scripts/pseudo_summary.py
+```
 ```bash
 uv run python scripts/pseudo_label.py --teacher runs/cnn_p100_UB_f0 [--tau 0.90]
 ```

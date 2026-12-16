@@ -38,8 +38,9 @@ else:
 halves = None
 if (split_dir(cfg) / "test_ab.json").exists():
     halves = {h: load_test_half(split_dir(cfg), h) for h in ("test_a", "test_b")}
-s = write_report(out, nn, ids, x_fake, refs, a.threshold, tt=tt, test_halves=halves)
+s = write_report(out, nn, ids, x_fake, refs, a.threshold, tt=tt, test_halves=halves,
+                 report_dir=Path(cfg.paths.docs) / "leakage_audit")
 print(f"threshold {s['threshold']} | flagged {s['n_flagged']} of {s['n_fake']} FAKE | "
       + " | ".join(f"vs {r}: {s['per_ref'][r]['n_flagged']} (max {s['per_ref'][r]['sim_max']:.4f})" for r in REFS))
 print(f"test vs train (report only): {s['test_vs_train']}")
-print(f"Look at {out}/top_pairs*.png + sim_hist.png; re-run with --reuse --threshold X to change the cut.")
+print(f"Look at {cfg.paths.docs}/leakage_audit/top_pairs*.png + sim_hist.png; re-run with --reuse --threshold X to change the cut.")

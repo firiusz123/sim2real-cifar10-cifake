@@ -153,13 +153,16 @@ def drop_path(artifacts) -> Path:
 
 
 def run_qc(cifar_root, artifacts, near_thr: float = 0.98, device: str = "cpu",
-           split_dir=None, rule: DegenerateRule = DegenerateRule(), expected_fake: int = 60000) -> dict:
-    """All checks on CIFAR-10 train/test + the cached FAKE pool. Writes artifacts/quality/{summary.json,
-    report.md, *.png, fake_drop.txt}. Returns the summary; summary['errors'] lists hard failures."""
+           split_dir=None, rule: DegenerateRule = DegenerateRule(), expected_fake: int = 60000,
+           report_dir=None) -> dict:
+    """All checks on CIFAR-10 train/test + the cached FAKE pool. Writes the drop list to
+    artifacts/quality/fake_drop.txt (read by load_pool) and summary.json, report.md, *.png to report_dir
+    (default: artifacts/quality). Returns the summary; summary['errors'] lists hard failures."""
     from s2r.data.cifake import cache_path
     from s2r.data.cifar import load_cifar10
 
-    out = Path(artifacts) / "quality"
+    Path(artifacts, "quality").mkdir(parents=True, exist_ok=True)
+    out = Path(report_dir) if report_dir else Path(artifacts) / "quality"
     out.mkdir(parents=True, exist_ok=True)
     xtr, ytr = load_cifar10(cifar_root, "train")
     xte, yte = load_cifar10(cifar_root, "test")
@@ -253,6 +256,8 @@ def run_qc(cifar_root, artifacts, near_thr: float = 0.98, device: str = "cpu",
         "warnings": warnings, "errors": errors,
     }
     (out / "summary.json").write_text(json.dumps(summary, indent=2))
+    if out != Path(artifacts) / "quality":                # pipeline reads the summary from artifacts too
+        (Path(artifacts) / "quality" / "summary.json").write_text(json.dumps(summary, indent=2))
     _figures(out, sets, groups, near, nn, x_near, deg_any)
     (out / "report.md").write_text(_report_md(summary))
     return summary
@@ -323,7 +328,7 @@ def _report_md(s: dict) -> str:
           "| pair | exact | near |", "|---|---|---|"]
     for k in ("test-train", "fake-train", "fake-test"):
         L.append(f"| {k} | {s['exact_cross'][k]} | {s['near_cross'][k]} |")
-    L += ["", f"**FAKE pool:** {s['fake_dropped']} dropped → **{s['fake_kept']} kept** (`fake_drop.txt`). "
+    L += ["", f"**FAKE pool:** {s['fake_dropped']} dropped → **{s['fake_kept']} kept** (`artifacts/quality/fake_drop.txt`). "
           f"By reason: {s['fake_drop_by_reason']}", ""]
     if s["cifar_split_leaks"]:
         L += ["**CIFAR-10 repeats crossing split boundaries** (reported, not fixed: the benchmark stays as is):", ""]
