@@ -57,16 +57,21 @@ def build_cache(cifake_root: str | Path, artifacts: str | Path) -> Path:
 
 
 def load_pool(artifacts: str | Path, drop_flagged: bool = True) -> tuple[np.ndarray, np.ndarray]:
-    """Returns (x uint8 [N,32,32,3], ids). Drops images the leakage audit flagged."""
+    """Returns (x uint8 [N,32,32,3], ids). Drops images the leakage audit flagged and the ones the
+    quality check dropped (repeats, twins of CIFAR-10 images, degenerate images)."""
     d = np.load(cache_path(artifacts))
     x, ids = d["x"], d["ids"]
-    for i in ids[:5]:
+    for i in ids:
         assert_not_real(i)
     if drop_flagged:
         flag_file = Path(artifacts) / "audit" / "flagged.txt"
-        if not flag_file.exists():
-            raise FileNotFoundError(f"{flag_file} missing: run scripts/audit.py first (or pass drop_flagged=False)")
-        flagged = {ln.strip() for ln in flag_file.read_text().splitlines() if ln.strip()}  # ids can hold spaces
+        qc_file = Path(artifacts) / "quality" / "fake_drop.txt"
+        for f, script in ((flag_file, "audit.py"), (qc_file, "quality.py")):
+            if not f.exists():
+                raise FileNotFoundError(f"{f} missing: run scripts/{script} first (or pass drop_flagged=False)")
+        # ids can hold spaces; fake_drop.txt is "<id>\t<reason>"
+        flagged = {ln.strip() for ln in flag_file.read_text().splitlines() if ln.strip()}
+        flagged |= {ln.split("\t")[0] for ln in qc_file.read_text().splitlines() if ln.strip()}
         keep = np.array([i not in flagged for i in ids])
         x, ids = x[keep], ids[keep]
     return x, ids

@@ -17,12 +17,21 @@ dataset/cifake/{train,test}/FAKE/    # CIFAKE (REAL folders are never read)
 ## Data prep (run once, in this order)
 | Command | Does |
 |---|---|
-| `uv run python scripts/make_splits.py` | Fixed subsets (5/10/25/100 %), 5 folds each, Test-A/Test-B halves → `artifacts/splits/` |
+| `uv run python scripts/make_splits.py` | Fixed subsets (5/10/25/100 %), 5 folds each, Test-A/Test-B halves → `artifacts/splits/`, then checks them against the spec (keeps existing files; `--overwrite` to rebuild) |
 | `uv run python scripts/jpeg_quality.py` | Finds CIFAKE JPEG quality → `artifacts/jpeg_quality.json` |
 | `uv run python scripts/prep_real.py` | Re-encodes CIFAR-10 train at that quality |
 | `uv run python scripts/prep_fake.py` | Caches the FAKE pool as one array |
-| `uv run python scripts/audit.py [--threshold 0.95]` | Leakage audit → `artifacts/audit/` (report, plots, `flagged.txt`) |
+| `uv run python scripts/quality.py [--near-threshold 0.98]` | Data quality check → `artifacts/quality/` (report, plots, `fake_drop.txt`): exact + near-duplicate images inside and across sets, degenerate images, labels, class balance. CIFAR-10 is only reported; repeated / degenerate FAKE images are dropped |
+| `uv run python scripts/audit.py [--threshold 0.95] [--reuse]` | Leakage audit: semantic near-copies (ResNet-50 embeddings) of FAKE vs CIFAR-10 **test** and **train** (CV val folds) → `artifacts/audit/` (report, plots, `flagged.txt` + reasons in `flagged.tsv`). Test vs train is reported only. `--reuse` re-cuts at a new threshold without re-embedding |
 | `uv run python scripts/make_corruptions.py` | Caches noise / JPEG / blur versions of the test set |
+
+Torch view of the splits (same index files as training uses):
+```python
+from s2r.data.splitter import DataSplitter
+sp = DataSplitter.from_config(cfg)          # sp.verify() re-checks the spec
+ds = sp.datasets(level=5, fold=0, train_tf=..., eval_tf=...)   # ds.train / ds.val / ds.test_a / ds.test_b
+pool = sp.fake_pool()                       # FAKE, after the audit + quality drop lists
+```
 
 ## Train
 ```bash
