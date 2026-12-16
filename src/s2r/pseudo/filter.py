@@ -29,13 +29,14 @@ def select(conf: np.ndarray, pred: np.ndarray, tau: float, cap: bool, seed: int)
 
 
 def load_student_pool(cfg) -> tuple[np.ndarray, np.ndarray, dict]:
-    """FAKE images + hard pseudo-labels from this fold's teacher, after the variant's filter."""
+    """FAKE images + hard pseudo-labels from this fold's UB teacher, after the variant's filter."""
     from s2r.data.cifake import load_pool
     from s2r.pseudo.label import POOL_FILE
 
     teacher = Path(cfg.teacher_run)
     tcfg = yaml.safe_load((teacher / "config.yaml").read_text())
-    for k in ("backbone", "level", "fold"):
+    # teacher = UB (100 % real data) of the same backbone and fold; shared by all scarcity levels
+    for k in ("backbone", "fold"):
         if tcfg[k] != getattr(cfg, k):
             raise ValueError(f"teacher {k}={tcfg[k]} but student {k}={getattr(cfg, k)}: teacher must match")
     d = np.load(teacher / POOL_FILE)

@@ -1,4 +1,4 @@
-"""Label the FAKE pool with one fold's V1 teacher; write pool npz + diagnostics into the teacher run dir."""
+"""Label the FAKE pool with one fold's UB teacher; write pool npz + diagnostics into the teacher run dir."""
 import argparse
 import json
 

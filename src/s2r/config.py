@@ -33,7 +33,7 @@ class RunConfig:
     split_seed: int = 1234                    # fixes subsets, folds, test halves. Never changes.
 
     # synthetic data (V2+)
-    teacher_run: str = ""                     # run dir of the fold's V1 teacher
+    teacher_run: str = ""                     # run dir of the fold's UB teacher
     synth_ratio: int = 0                      # synthetic images per real image in a batch (0 = real only)
     tau: float = 0.90                         # V3+: confidence filter
     class_cap: bool = True                    # V3+: per-class cap

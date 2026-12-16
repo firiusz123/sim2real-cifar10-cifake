@@ -6,3 +6,4 @@ One entry per session where a GenAI tool shaped code, design or text.
 |---|---|---|---|
 | 2026-12-09 | Claude Code | Reviewed C1 plan, wrote `plans/revised_plan.md` rev. 2 | Design choices agreed by the team (see §9 of the plan) |
 | 2026-12-09 | Claude Code | Lab 1 code skeleton: data splits, JPEG matching, leakage audit, corruptions, models, train/eval harness, pseudo-label pipeline, tests | Smoke test + pytest; team to review every module before Lab 2 |
+| 2026-12-16 | Claude Code | Plan rev. 3: full-data (UB) teacher, knowledge-leakage assumption in plan + README; teacher matching in code | Design change requested by the team; pytest passes |

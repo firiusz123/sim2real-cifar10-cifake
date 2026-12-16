@@ -1,4 +1,4 @@
-"""Teacher (V1, one fold) labels the FAKE pool. Saves softmax + Section 6.3 diagnostics in the teacher's run dir."""
+"""Teacher (UB = 100 % real data, one fold) labels the FAKE pool. Saves softmax + Section 6.3 diagnostics in the teacher's run dir."""
 from __future__ import annotations
 
 import json
@@ -21,8 +21,8 @@ def label_pool(teacher_run: str | Path, device: str = "cuda", tau: float = 0.90)
     teacher_run = Path(teacher_run)
     model, ck = load_checkpoint(teacher_run, device)
     cfg = from_dict(ck["cfg"])
-    if cfg.variant != "V1":
-        print(f"warning: teacher run variant is {cfg.variant}, plan says teachers are V1")
+    if cfg.variant != "UB":
+        print(f"warning: teacher run variant is {cfg.variant}, plan says teachers are UB (100 % real data)")
 
     x_fake, ids = load_pool(cfg.paths.artifacts, drop_flagged=True)
     p_fake = predict(model, x_fake, ck["mean"], ck["std"], device, amp=cfg.amp)

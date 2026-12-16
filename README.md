@@ -2,6 +2,8 @@
 
 Plan: [plans/revised_plan.md](plans/revised_plan.md). Code: `src/s2r/`, commands: `scripts/`, configs: `configs/`.
 
+> **⚠ Assumption: knowledge (context) leakage.** The pseudo-labelling teachers are the **UB models, trained on 100 % of CIFAR-10** (CNN and ResNet-18). The students train on a **scarce** real subset (5/10/25 %) plus FAKE images labelled by that teacher. The teacher's knowledge of all 50,000 labelled images therefore leaks into the students through the pseudo-labels: they are not truly label-scarce. Any gain over V1 mixes the effect of the synthetic images with distillation of the full-data teacher, and the two can't be separated. Read every result as *"synthetic images carry a stronger model's knowledge"*, not *"synthetic data rescues a data-scarce setting"*.
+
 ## Setup
 ```bash
 uv sync
@@ -29,26 +31,29 @@ uv run python scripts/train.py --config configs/<variant>.yaml backbone=<cnn|res
 | Config | Variant |
 |---|---|
 | `v0.yaml` | Real only, no augmentation |
-| `v1.yaml` | Real + augmentation (the **teacher**) |
+| `v1.yaml` | Real + augmentation (reference for the rescue/trap verdict) |
 | `v2.yaml` | V1 + all pseudo-labelled FAKE, 1:1. Needs `teacher_run=` |
 | `v3.yaml` | V2 + τ ≥ 0.90 filter + per-class cap. Needs `teacher_run=` |
 | `v4.yaml` | V3 + Symmetric CE. Needs `teacher_run=` |
-| `ub.yaml` | 100 % real (upper bound) |
+| `ub.yaml` | 100 % real (upper bound and the **teacher**) |
 
 - `level` = % of real CIFAR-10 used. `fold` = which fifth is the val set (also the seed).
 - Any config key can be overridden, e.g. `synth_ratio=4`, `steps="{5: 2000}"`, `run_name=test1`.
 - Output: `runs/<backbone>_p<level>_<variant>_f<fold>/` (`best.pt`, `metrics.jsonl`, `summary.json`, `config.yaml`).
 
-All 15 CNN teachers:
+All 5 CNN teachers (UB, one per fold; train these first):
 ```bash
-for lv in 5 10 25; do for f in 0 1 2 3 4; do uv run python scripts/train.py --config configs/v1.yaml backbone=cnn level=$lv fold=$f; done; done
+for f in 0 1 2 3 4; do uv run python scripts/train.py --config configs/ub.yaml backbone=cnn fold=$f; done
 ```
 
 ## Pseudo-label (before V2–V4)
 ```bash
-uv run python scripts/pseudo_label.py --teacher runs/cnn_p5_V1_f0 [--tau 0.90]
+uv run python scripts/pseudo_label.py --teacher runs/cnn_p100_UB_f0 [--tau 0.90]
 ```
-Writes `pseudo_pool.npz` + `pseudo_diagnostics.json` into the teacher's run folder. The student must use the same backbone, level and fold as its teacher.
+Writes `pseudo_pool.npz` + `pseudo_diagnostics.json` into the teacher's run folder. One pool per backbone × fold, shared by all scarcity levels. The student must use the same backbone and fold as its teacher, e.g.:
+```bash
+uv run python scripts/train.py --config configs/v3.yaml backbone=cnn level=5 fold=0 teacher_run=runs/cnn_p100_UB_f0
+```
 
 ## Evaluate
 ```bash
@@ -56,7 +61,7 @@ uv run python scripts/eval.py --run runs/cnn_p5_V1_f0 --split <val|test_a|test_b
 ```
 - Scores clean + 9 corruptions: acc, macro-F1, macro AUC, ECE, Δ.
 - Saves `probs_<split>_<condition>.npz` in the run folder. Adds rows to `artifacts/results/val_results.csv` (val) or `master_results.csv` (test).
-- `test_a` → V0, V1, UB. `test_b` → V1, V2–V4. **Use the test splits only for the final report.**
+- `test_a` → V0, V1, UB. `test_b` → V1, UB, V2–V4. **Use the test splits only for the final report.**
 
 Per-class scores from a saved run:
 ```bash
