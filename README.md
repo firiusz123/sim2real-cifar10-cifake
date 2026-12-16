@@ -17,7 +17,7 @@ dataset/cifake/{train,test}/FAKE/    # CIFAKE (REAL folders are never read)
 ## Data prep (run once, in this order)
 | Command | Does |
 |---|---|
-| `uv run python scripts/make_splits.py` | Fixed subsets (5/10/25/100 %), 5 folds each, Test-A/Test-B halves → `artifacts/splits/`, then checks them against the spec (keeps existing files; `--overwrite` to rebuild) |
+| `uv run python scripts/make_splits.py` | Fixed subsets (5/10/25/100 %), 3 folds each, Test-A/Test-B halves → `artifacts/splits/` |
 | `uv run python scripts/jpeg_quality.py` | Finds CIFAKE JPEG quality → `artifacts/jpeg_quality.json` |
 | `uv run python scripts/prep_real.py` | Re-encodes CIFAR-10 train at that quality |
 | `uv run python scripts/prep_fake.py` | Caches the FAKE pool as one array |
@@ -35,7 +35,7 @@ pool = sp.fake_pool()                       # FAKE, after the audit + quality dr
 
 ## Train
 ```bash
-uv run python scripts/train.py --config configs/<variant>.yaml backbone=<cnn|resnet18> level=<5|10|25> fold=<0-4> [key=value ...]
+uv run python scripts/train.py --config configs/<variant>.yaml backbone=<cnn|resnet18> level=<5|10|25> fold=<0-2> [key=value ...]
 ```
 | Config | Variant |
 |---|---|
@@ -46,13 +46,14 @@ uv run python scripts/train.py --config configs/<variant>.yaml backbone=<cnn|res
 | `v4.yaml` | V3 + Symmetric CE. Needs `teacher_run=` |
 | `ub.yaml` | 100 % real (upper bound and the **teacher**) |
 
-- `level` = % of real CIFAR-10 used. `fold` = which fifth is the val set (also the seed).
+- `level` = % of real CIFAR-10 used. `fold` = which third is the val set (also the seed).
 - Any config key can be overridden, e.g. `synth_ratio=4`, `steps="{5: 2000}"`, `run_name=test1`.
 - Output: `runs/<backbone>_p<level>_<variant>_f<fold>/` (`best.pt`, `metrics.jsonl`, `summary.json`, `config.yaml`).
 
-All 5 CNN teachers (UB, one per fold; train these first):
+All 6 teachers (UB, one per backbone × fold; train these first), then their pseudo-label pools:
 ```bash
-for f in 0 1 2 3 4; do uv run python scripts/train.py --config configs/ub.yaml backbone=cnn fold=$f; done
+for bb in cnn resnet18; do for f in 0 1 2; do uv run python scripts/train.py --config configs/ub.yaml backbone=$bb fold=$f; done; done
+for bb in cnn resnet18; do for f in 0 1 2; do uv run python scripts/pseudo_label.py --teacher runs/${bb}_p100_UB_f$f; done; done
 ```
 
 ## Pseudo-label (before V2–V4)

@@ -1,0 +1,26 @@
+{
+  "run": "cnn_p100_UB_f2",
+  "best_val_acc": 0.888235294117647,
+  "best_step": 20000,
+  "total_steps": 20000,
+  "seen_real": 2560000,
+  "seen_synth": 0,
+  "n_train_real": 33340,
+  "n_val": 16660,
+  "n_train_synth": 0,
+  "batch_real": 128,
+  "batch_synth": 0,
+  "mean": [
+    0.4916107982474849,
+    0.4828088446001535,
+    0.4471134601303887
+  ],
+  "std": [
+    0.24516861937084736,
+    0.24281756380745576,
+    0.26054130209179577
+  ],
+  "train_time_s": 86.8,
+  "pool": {},
+  "git": "dd0adf242cb80cac2fbe4ac57a77c017400376ca (dirty)"
+}

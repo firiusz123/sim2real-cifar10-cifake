@@ -7,3 +7,5 @@ __pycache__/
 .pytest_cache/
 .claude/settings.local.json
 smoke_out/
+logs/
+*.zip

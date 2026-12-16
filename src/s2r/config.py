@@ -29,7 +29,7 @@ class RunConfig:
     variant: str = "V1"
     level: int = 5                            # 5 | 10 | 25 | 100
     fold: int = 0                             # 0..n_folds-1; also the run seed
-    n_folds: int = 5
+    n_folds: int = 3
     split_seed: int = 1234                    # fixes subsets, folds, test halves. Never changes.
 
     # synthetic data (V2+)
