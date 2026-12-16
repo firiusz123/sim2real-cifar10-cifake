@@ -1,7 +1,7 @@
 [project]
 name = "s2r"
 version = "0.1.0"
-description = "Sim2Real rescue or trap: self-training with CIFAKE FAKE images on scarce CIFAR-10"
+description = "Sim2Real rescue or trap: scarce CIFAR-10 + CIFAKE FAKE images pseudo-labelled by a full-data teacher"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "torch>=2.7",

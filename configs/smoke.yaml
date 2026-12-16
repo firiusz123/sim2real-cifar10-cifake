@@ -1,4 +1,4 @@
-# Lab 1 smoke test: tiny budget, 5% level, fold 0.
+# Lab 1 smoke test: tiny budget, fold 0. Teacher = UB (level 100), student = 5% level.
 base: base.yaml
 variant: V1
 level: 5

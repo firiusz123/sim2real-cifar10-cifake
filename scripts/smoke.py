@@ -46,8 +46,9 @@ run("make_corruptions.py", *paths)
 
 shapes = {}
 for bb in a.backbones.split(","):
-    t_name = f"smoke_{bb}_V1"
-    run("train.py", "--config", "configs/smoke.yaml", f"backbone={bb}", f"run_name={t_name}", *paths)
+    t_name = f"smoke_{bb}_UB"   # teacher = UB (100 % real data), as in the plan
+    run("train.py", "--config", "configs/smoke.yaml", "variant=UB", "level=100", f"backbone={bb}",
+        f"run_name={t_name}", *paths)
     run("eval.py", "--run", str(runs / t_name), "--split", "val", "--artifacts", str(art))
     run("pseudo_label.py", "--teacher", str(runs / t_name))
     s_name = f"smoke_{bb}_V3"
@@ -67,7 +68,7 @@ checks = {
     "same normalisation across backbones": len({json.dumps(v) for v in norms.values()}) == 1,
     "eval rows: clean + 9 corruptions per run, no NaN": len(rows) >= 10 and all(
         r[k] not in ("", "nan") for r in rows for k in ("acc", "macro_f1", "macro_auc", "ece")),
-    "pseudo pool + diagnostics written": all((runs / f"smoke_{bb}_V1" / f).exists()
+    "pseudo pool + diagnostics written": all((runs / f"smoke_{bb}_UB" / f).exists()
                                              for bb in shapes for f in ("pseudo_pool.npz", "pseudo_diagnostics.json")),
     "students saw synthetic images": all(json.loads((runs / f"smoke_{bb}_V3" / "summary.json").read_text())["seen_synth"] > 0
                                         for bb in shapes),
