@@ -41,6 +41,7 @@ run("make_splits.py", *paths)
 run("jpeg_quality.py", *paths)
 run("prep_real.py", *paths)
 run("prep_fake.py", *paths)
+run("quality.py", *paths)
 run("audit.py", *audit_args, *paths)
 run("make_corruptions.py", *paths)
 
@@ -64,6 +65,8 @@ jq = json.loads((art / "jpeg_quality.json").read_text())
 norms = {bb: (s["mean"], s["std"]) for bb, s in shapes.items()}
 checks = {
     "leakage audit report": (art / "audit" / "report.md").exists(),
+    "data quality report, no errors": (art / "quality" / "report.md").exists()
+    and not json.loads((art / "quality" / "summary.json").read_text())["errors"],
     f"JPEG quality fixed (q={jq['quality']}, {jq['share_at_mode']:.0%} of files)": jq["share_at_mode"] > 0.9,
     "same normalisation across backbones": len({json.dumps(v) for v in norms.values()}) == 1,
     "eval rows: clean + 9 corruptions per run, no NaN": len(rows) >= 10 and all(
