@@ -2,7 +2,7 @@
 
 Plan: [plans/revised_plan.md](plans/revised_plan.md). Code: `src/s2r/`, commands: `scripts/`, configs: `configs/`.
 
-> **⚠ Assumption: knowledge (context) leakage.** The pseudo-labelling teachers are the **UB models, trained on 100 % of CIFAR-10** (CNN and ResNet-18). The students train on a **scarce** real subset (5/10/25 %) plus FAKE images labelled by that teacher. The teacher's knowledge of all 50,000 labelled images therefore leaks into the students through the pseudo-labels: they are not truly label-scarce. Any gain over V1 mixes the effect of the synthetic images with distillation of the full-data teacher, and the two can't be separated. Read every result as *"synthetic images carry a stronger model's knowledge"*, not *"synthetic data rescues a data-scarce setting"*.
+> **⚠ Assumption: knowledge (context) leakage.** The pseudo-labelling teachers are the **UB models, trained on 100 % of CIFAR-10** (CNN and ResNet-18). Per backbone, the best of the 3 fold teachers labels the FAKE images once. The students train on a real subset (0–100 %) plus those FAKE images. The teacher's knowledge of all 50,000 labelled images therefore leaks into the students through the pseudo-labels: they are not truly label-scarce. Any gain over V1 mixes the effect of the synthetic images with distillation of the full-data teacher, and the two can't be separated. Read every result as *"synthetic images carry a stronger model's knowledge"*, not *"synthetic data rescues a data-scarce setting"*.
 
 ## Setup
 ```bash
@@ -17,7 +17,7 @@ dataset/cifake/{train,test}/FAKE/    # CIFAKE (REAL folders are never read)
 ## Data prep (run once, in this order)
 | Command | Does |
 |---|---|
-| `uv run python scripts/make_splits.py` | Fixed subsets (5/10/25/100 %), 3 folds each, Test-A/Test-B halves → `artifacts/splits/` |
+| `uv run python scripts/make_splits.py [--overwrite]` | Nested subsets (0/20/40/60/80/100 %), 3 folds each (nested in the 100 % folds), Test-A/Test-B halves → `artifacts/splits/` |
 | `uv run python scripts/jpeg_quality.py` | Finds CIFAKE JPEG quality → `artifacts/jpeg_quality.json` |
 | `uv run python scripts/prep_real.py` | Re-encodes CIFAR-10 train at that quality |
 | `uv run python scripts/prep_fake.py` | Caches the FAKE pool as one array |
@@ -29,32 +29,45 @@ Torch view of the splits (same index files as training uses):
 ```python
 from s2r.data.splitter import DataSplitter
 sp = DataSplitter.from_config(cfg)          # sp.verify() re-checks the spec
-ds = sp.datasets(level=5, fold=0, train_tf=..., eval_tf=...)   # ds.train / ds.val / ds.test_a / ds.test_b
+ds = sp.datasets(level=40, fold=1, train_tf=..., eval_tf=...)  # ds.train / ds.val (100 % fold) / ds.test_a / ds.test_b
 pool = sp.fake_pool()                       # FAKE, after the audit + quality drop lists
 ```
 
+## Experiment design (rev. 4)
+- **Teachers:** UB (100 % real), 3 folds × 2 backbones. **One teacher per backbone** = best val accuracy (`pick_teacher.py`).
+- **V1:** real subset + augmentation at 20, 40, 60, 80 % (100 % = the teacher).
+- **S (student):** real subset (0–100 %) + teacher-labelled FAKE set at τ ∈ {0, 0.70, 0.90}, per-class cap, CE. Real and FAKE are **pooled** into one dataset.
+- Every run uses the teacher's fold: trains on the fold-k part of its level, validates on fold k of the 100 % split. 20,000 steps each. 44 runs.
+
 ## Train
-```bash
-uv run python scripts/train.py --config configs/<variant>.yaml backbone=<cnn|resnet18> level=<5|10|25> fold=<0-2> [key=value ...]
-```
-| Config | Variant |
-|---|---|
-| `v0.yaml` | Real only, no augmentation |
-| `v1.yaml` | Real + augmentation (reference for the rescue/trap verdict) |
-| `v2.yaml` | V1 + all pseudo-labelled FAKE, 1:1. Needs `teacher_run=` |
-| `v3.yaml` | V2 + τ ≥ 0.90 filter + per-class cap. Needs `teacher_run=` |
-| `v4.yaml` | V3 + Symmetric CE. Needs `teacher_run=` |
-| `ub.yaml` | 100 % real (upper bound and the **teacher**) |
-
-- `level` = % of real CIFAR-10 used. `fold` = which third is the val set (also the seed).
-- Any config key can be overridden, e.g. `synth_ratio=4`, `steps="{5: 2000}"`, `run_name=test1`.
-- Output: `runs/<backbone>_p<level>_<variant>_f<fold>/` (`best.pt`, `metrics.jsonl`, `summary.json`, `config.yaml`).
-
-All 6 teachers (UB, one per backbone × fold; train these first), then their pseudo-label pools:
+Teachers first (6 runs), then pick the best fold per backbone and label the FAKE pool with it:
 ```bash
 for bb in cnn resnet18; do for f in 0 1 2; do uv run python scripts/train.py --config configs/ub.yaml backbone=$bb fold=$f; done; done
-for bb in cnn resnet18; do for f in 0 1 2; do uv run python scripts/pseudo_label.py --teacher runs/${bb}_p100_UB_f$f; done; done
 ```
+```bash
+uv run python scripts/pick_teacher.py              # -> artifacts/teachers.json
+```
+```bash
+uv run python scripts/pseudo_label.py --teacher runs/cnn_p100_UB_f1
+uv run python scripts/pseudo_label.py --teacher runs/resnet18_p100_UB_f2
+```
+Then the whole grid (skips finished runs; logs in `logs/`):
+```bash
+uv run python scripts/run_grid.py [--dry-run] [--backbones cnn]
+```
+One run by hand:
+```bash
+uv run python scripts/train.py --config configs/s.yaml backbone=cnn level=40 fold=1 tau=0.7 teacher_run=runs/cnn_p100_UB_f1
+```
+| Config | Run |
+|---|---|
+| `v1.yaml` | Real subset + augmentation (reference for the rescue/trap verdict) |
+| `s.yaml` | Real subset + pseudo-labelled FAKE, pooled, per-class cap. Needs `teacher_run=`, `tau=`, the teacher's `fold=` |
+| `ub.yaml` | 100 % real (upper bound and the **teacher**) |
+
+- `level` = % of real CIFAR-10 used (0, 20, 40, 60, 80, 100; 0 only for S). `fold` = the teacher's fold (also the seed).
+- Any config key can be overridden, e.g. `steps="{40: 2000}"`, `run_name=test1`.
+- Output: `runs/<backbone>_p<level>_V1_f<fold>/`, `runs/<backbone>_p<level>_S_t<τ×100>_f<fold>/` (`best.pt`, `metrics.jsonl`, `summary.json`, `config.yaml`).
 
 ## Cross-validation report (teachers)
 ```bash
@@ -64,36 +77,41 @@ Scores every `*_p100_UB_f*` run (CNN and ResNet-18) on its own val fold, clean +
 splits/JPEG pool are the ones used in training → `artifacts/results/cv_teachers/` (`report.md`, figures, `cv_folds.csv`).
 Validation folds only; the test halves stay untouched.
 
-## Pseudo-label (before V2–V4)
-Compare all labelled pools (agreement, class balance, V2/V3 set sizes) → `artifacts/results/pseudo_labels/`:
+## Pseudo-label diagnostics
+Optional: label the FAKE pool with all 6 teachers and compare them (agreement, class balance, set sizes) → `artifacts/results/pseudo_labels/`:
 ```bash
 uv run python scripts/pseudo_summary.py
 ```
 ```bash
 uv run python scripts/pseudo_label.py --teacher runs/cnn_p100_UB_f0 [--tau 0.90]
 ```
-Writes `pseudo_pool.npz` + `pseudo_diagnostics.json` into the teacher's run folder. One pool per backbone × fold, shared by all scarcity levels. The student must use the same backbone and fold as its teacher, e.g.:
-```bash
-uv run python scripts/train.py --config configs/v3.yaml backbone=cnn level=5 fold=0 teacher_run=runs/cnn_p100_UB_f0
-```
+Writes `pseudo_pool.npz` + `pseudo_diagnostics.json` into the teacher's run folder. Students only use the pool of their backbone's best-fold teacher, with that teacher's fold.
 
 ## Evaluate
 ```bash
-uv run python scripts/eval.py --run runs/cnn_p5_V1_f0 --split <val|test_a|test_b>
+uv run python scripts/eval.py --run runs/cnn_p40_V1_f1 --split <val|test_a|test_b>
 ```
 - Scores clean + 9 corruptions: acc, macro-F1, macro AUC, ECE, Δ.
 - Saves `probs_<split>_<condition>.npz` in the run folder. Adds rows to `artifacts/results/val_results.csv` (val) or `master_results.csv` (test).
-- `test_a` → V0, V1, UB. `test_b` → V1, UB, V2–V4. **Use the test splits only for the final report.**
+- `test_a` → V1, UB. `test_b` → V1, UB, S. **Use the test splits only for the final report.**
+
+Final report: test-evaluate the whole grid, then the rescue/trap table (paired bootstrap, S vs V1 at the same real %) → `docs/results/verdict.md`:
+```bash
+uv run python scripts/run_grid.py --test
+```
+```bash
+uv run python scripts/verdict.py
+```
 
 Per-class scores from a saved run:
 ```bash
-uv run python -c "import numpy as np; from sklearn.metrics import classification_report; from s2r.data.cifar import CLASSES; d=np.load('runs/cnn_p5_V0_f0/probs_val_clean.npz'); print(classification_report(d['y'], d['probs'].argmax(1), target_names=CLASSES, digits=3))"
+uv run python -c "import numpy as np; from sklearn.metrics import classification_report; from s2r.data.cifar import CLASSES; d=np.load('runs/cnn_p40_V1_f1/probs_val_clean.npz'); print(classification_report(d['y'], d['probs'].argmax(1), target_names=CLASSES, digits=3))"
 ```
 
 ## Checks
 | Command | Does |
 |---|---|
-| `uv run pytest` | Unit tests (splits, JPEG, corruptions, models, metrics, filter) |
+| `uv run pytest` | Unit tests (splits, JPEG, corruptions, models, metrics, filter, pooled stream, bootstrap) |
 | `uv run python scripts/smoke.py` | Whole pipeline on real data, tiny budget, prints M1 checklist |
 | `uv run python scripts/smoke.py --dummy` | Same on fake look-alike data (no dataset needed) |
 
