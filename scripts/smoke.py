@@ -52,9 +52,10 @@ for bb in a.backbones.split(","):
         f"run_name={t_name}", *paths)
     run("eval.py", "--run", str(runs / t_name), "--split", "val", "--artifacts", str(art))
     run("pseudo_label.py", "--teacher", str(runs / t_name))
-    s_name = f"smoke_{bb}_V3"
-    run("train.py", "--config", "configs/smoke.yaml", "variant=V3", "synth_ratio=1", f"tau={a.student_tau}",
-        f"teacher_run={runs / t_name}", f"backbone={bb}", f"run_name={s_name}", "steps={5: 50}", *paths)
+    s_name = f"smoke_{bb}_S"    # student = real 20 % + pseudo-labelled FAKE, pooled
+    run("train.py", "--config", "configs/smoke.yaml", "variant=S", "synth=true", "class_cap=true",
+        f"tau={a.student_tau}", f"teacher_run={runs / t_name}", f"backbone={bb}", f"run_name={s_name}",
+        "steps={20: 50}", *paths)
     run("eval.py", "--run", str(runs / s_name), "--split", "val", "--artifacts", str(art))
     shapes[bb] = json.loads((runs / t_name / "summary.json").read_text())
 
@@ -73,7 +74,8 @@ checks = {
         r[k] not in ("", "nan") for r in rows for k in ("acc", "macro_f1", "macro_auc", "ece")),
     "pseudo pool + diagnostics written": all((runs / f"smoke_{bb}_UB" / f).exists()
                                              for bb in shapes for f in ("pseudo_pool.npz", "pseudo_diagnostics.json")),
-    "students saw synthetic images": all(json.loads((runs / f"smoke_{bb}_V3" / "summary.json").read_text())["seen_synth"] > 0
+    "students saw real + synthetic images": all(
+        (lambda s: s["seen_synth"] > 0 and s["seen_real"] > 0)(json.loads((runs / f"smoke_{bb}_S" / "summary.json").read_text()))
                                         for bb in shapes),
 }
 print("\n=== M1 checklist ===")

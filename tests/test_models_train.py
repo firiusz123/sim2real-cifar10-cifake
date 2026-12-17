@@ -2,9 +2,11 @@ import numpy as np
 import pytest
 import torch
 
+from s2r.data.mixed import ArrayDataset, PooledStream
 from s2r.evaluate import ece, metrics
 from s2r.models import build_model
 from s2r.pseudo.filter import select
+from s2r.stats import gap_closed, paired_bootstrap, verdict
 from s2r.train import soft_ce, symmetric_ce
 
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
@@ -76,3 +78,47 @@ def test_filter_cap_equal_counts():
     assert np.array_equal(keep, select(conf, pred, 0.9, cap=True, seed=0))
     with pytest.raises(ValueError):
         select(conf, np.zeros_like(pred), 0.9, cap=True, seed=0)
+
+
+def test_filter_tau0_cap_keeps_balanced_all():
+    rng = np.random.default_rng(1)
+    pred = rng.integers(0, 10, 3000)
+    conf = rng.random(3000)
+    keep = select(conf, pred, 0.0, cap=True, seed=0)
+    counts = np.bincount(pred[keep], minlength=10)
+    assert len(set(counts)) == 1 and counts[0] == np.bincount(pred, minlength=10).min()
+    assert len(select(conf, pred, 0.0, cap=False, seed=0)) == 3000
+
+
+def _ds(n, flag, label):
+    return ArrayDataset(np.zeros((n, 32, 32, 3), np.uint8), np.full(n, label), lambda t: t.float(), synth_flag=flag)
+
+
+@pytest.mark.parametrize("n_real", [0, 64, 300])
+def test_pooled_stream_counts(n_real):
+    real = _ds(n_real, False, 1) if n_real else None
+    synth = _ds(200, True, 2)
+    st = PooledStream(real, synth, 32, torch.Generator().manual_seed(0), workers=0)
+    for _ in range(20):
+        x, y, flag = next(st)
+        assert x.shape == (32, 3, 32, 32) and flag.dtype == torch.bool
+        assert torch.equal(flag, y == 2)                              # flag marks exactly the FAKE images
+    assert st.seen_real + st.seen_synth == 20 * 32
+    if n_real == 0:
+        assert st.seen_real == 0
+    else:                                                             # share follows set sizes
+        share = st.seen_synth / (20 * 32)
+        assert abs(share - 200 / (200 + n_real)) < 0.12
+
+
+def test_bootstrap_and_verdict():
+    rng = np.random.default_rng(0)
+    b = rng.random(5000) < 0.80
+    a = b.copy()
+    flip = rng.choice(np.flatnonzero(~b), 250, replace=False)          # a gets +5 pp on the same images
+    a[flip] = True
+    r = paired_bootstrap(a, b, n_boot=500, seed=0)
+    assert abs(r["diff"] - 0.05) < 1e-9 and r["ci_low"] > 0.03 and r["ci_high"] < 0.07
+    assert verdict(r["diff"], r["ci_low"], r["ci_high"]) == "rescue"
+    assert verdict(-0.02, -0.03, -0.01) == "trap" and verdict(0.02, -0.001, 0.04) == "no effect"
+    assert gap_closed(0.85, 0.80, 0.90) == pytest.approx(0.5) and gap_closed(0.9, 0.9, 0.9) is None

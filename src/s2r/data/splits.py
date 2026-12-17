@@ -1,9 +1,9 @@
 """Fixed index files: nested stratified subsets, n_folds stratified folds per subset, Test-A/Test-B halves.
 
 All randomness comes from `split_seed`, never from the run seed.
-Subsets are nested (5% ⊂ 10% ⊂ 25% ⊂ 100%), and so are the folds: every image keeps the fold it has
-in the 100% split. So fold-k val of any level ⊆ fold-k val of 100%, which the fold-k UB teacher never
-trained on, and no student's val images are in its teacher's training data.
+Subsets are nested (0% ⊂ 20% ⊂ ... ⊂ 100%), and so are the folds: every image keeps the fold it has
+in the 100% split. Students train on the fold-k train part of their level and validate on the fold-k val
+part of the **100%** split (`load_train_val`), which the fold-k UB teacher never trained on.
 """
 from __future__ import annotations
 
@@ -61,6 +61,10 @@ def split_test_halves(y_test: np.ndarray, seed: int) -> tuple[np.ndarray, np.nda
 
 def make_all(y_train: np.ndarray, y_test: np.ndarray, out_dir: Path, levels, n_folds: int, seed: int) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
+    keep = {f"p{lv}.json" for lv in levels}
+    for old in out_dir.glob("p*.json"):                 # levels from an older design
+        if old.name not in keep:
+            old.unlink()
     for lv, (idx, folds) in nested_splits(y_train, levels, n_folds, seed).items():
         (out_dir / f"p{lv}.json").write_text(json.dumps({
             "level": lv, "split_seed": seed, "n_folds": n_folds,
@@ -73,9 +77,17 @@ def make_all(y_train: np.ndarray, y_test: np.ndarray, out_dir: Path, levels, n_f
 def load_fold(split_dir: Path, level: int, fold: int) -> tuple[np.ndarray, np.ndarray]:
     """Returns (train_idx, val_idx) into the 50k CIFAR-10 train set."""
     d = json.loads((Path(split_dir) / f"p{level}.json").read_text())
-    idx, f = np.asarray(d["indices"]), np.asarray(d["fold"])
+    idx, f = np.asarray(d["indices"], dtype=np.int64), np.asarray(d["fold"], dtype=np.int64)  # p0 is empty
     assert 0 <= fold < d["n_folds"]
     return idx[f != fold], idx[f == fold]
+
+
+def load_train_val(split_dir: Path, level: int, fold: int, top: int = 100) -> tuple[np.ndarray, np.ndarray]:
+    """Student view: (train_idx, val_idx). Train = fold-train part of `level` (empty at level 0);
+    val = fold-k val of the `top` (100%) split, the same for every level and never seen by the fold-k teacher."""
+    tr, _ = load_fold(split_dir, level, fold)
+    _, va = load_fold(split_dir, top, fold)
+    return tr, va
 
 
 def load_test_half(split_dir: Path, name: str) -> np.ndarray:

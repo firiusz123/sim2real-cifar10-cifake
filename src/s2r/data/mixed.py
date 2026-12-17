@@ -1,29 +1,32 @@
-"""Datasets and the fixed-step batch stream (real only, or real:synthetic at a fixed ratio)."""
+"""Datasets and the fixed-step batch stream: real only, or real + synthetic pooled into one dataset."""
 from __future__ import annotations
 
 from typing import Iterator
 
 import numpy as np
 import torch
-from torch.utils.data import DataLoader, Dataset, RandomSampler
+from torch.utils.data import ConcatDataset, DataLoader, Dataset, RandomSampler
 
 from s2r.seed import worker_init_fn
 
 
 class ArrayDataset(Dataset):
-    """uint8 NHWC array + int labels -> (CHW tensor after transform, label)."""
+    """uint8 NHWC array + int labels -> (CHW tensor after transform, label[, is_synth])."""
 
-    def __init__(self, x: np.ndarray, y: np.ndarray, transform):
+    def __init__(self, x: np.ndarray, y: np.ndarray, transform, synth_flag: bool | None = None):
         assert x.ndim == 4 and x.shape[1:] == (32, 32, 3) and x.dtype == np.uint8, (x.shape, x.dtype)
         assert len(x) == len(y)
         self.x, self.y, self.t = x, np.asarray(y, dtype=np.int64), transform
+        self.flag = synth_flag                      # None: plain (x, y) items; bool: (x, y, is_synth)
 
     def __len__(self) -> int:
         return len(self.x)
 
     def __getitem__(self, i):
         img = torch.from_numpy(self.x[i]).permute(2, 0, 1).contiguous()
-        return self.t(img), int(self.y[i])
+        if self.flag is None:
+            return self.t(img), int(self.y[i])
+        return self.t(img), int(self.y[i]), self.flag
 
 
 def _infinite(ds: Dataset, batch: int, gen: torch.Generator, workers: int) -> Iterator:
@@ -43,8 +46,36 @@ def split_batch(batch_size: int, ratio: int) -> tuple[int, int]:
     return n_real, batch_size - n_real
 
 
+class PooledStream:
+    """Real subset + synthetic set as ONE dataset, sampled uniformly without replacement per pass.
+    The synthetic share of a batch follows the set sizes; works with an empty real set (0 % real).
+    Yields (x, y, is_synth) forever and counts real / synthetic images seen."""
+
+    def __init__(self, real: Dataset | None, synth: Dataset, batch_size: int, gen: torch.Generator, workers: int):
+        parts = [d for d in (real, synth) if d is not None and len(d)]
+        pool = ConcatDataset(parts)
+        if len(pool) < batch_size:
+            raise ValueError(f"pooled set has {len(pool)} images < batch {batch_size}")
+        self.n_real_set = len(real) if real is not None else 0
+        self.n_synth_set = len(synth)
+        self.it = _infinite(pool, batch_size, gen, workers)
+        self.seen_real = 0
+        self.seen_synth = 0
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        x, y, flag = next(self.it)
+        flag = flag.bool()
+        n_s = int(flag.sum())
+        self.seen_synth += n_s
+        self.seen_real += len(y) - n_s
+        return x, y, flag
+
+
 class BatchStream:
-    """Yields (x, y, is_synth) forever. Counts real and synthetic images seen."""
+    """Real only (or real:synthetic at a fixed ratio). Yields (x, y, is_synth) forever. Counts images seen."""
 
     def __init__(self, real: Dataset, synth: Dataset | None, batch_size: int, ratio: int,
                  gen: torch.Generator, workers: int):

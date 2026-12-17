@@ -11,11 +11,11 @@ from sklearn.metrics import f1_score, roc_auc_score
 
 from s2r.config import RunConfig, from_dict, git_state
 from s2r.data import corruptions as C
-from s2r.data.splits import load_fold, load_test_half
+from s2r.data.splits import load_test_half, load_train_val
 from s2r.data.store import real_train, split_dir, test_set
 from s2r.models import build_model
 
-CSV_FIELDS = ["run", "backbone", "level", "fold", "variant", "synth_ratio", "split", "condition",
+CSV_FIELDS = ["run", "backbone", "level", "fold", "variant", "tau", "split", "condition",
               "acc", "macro_f1", "macro_auc", "ece", "delta_acc", "n_real_seen", "n_synth_seen", "git"]
 
 
@@ -70,10 +70,10 @@ def load_checkpoint(run_dir: Path, device: str, which: str = "best") -> tuple[to
 
 # ---------- split data ----------
 def split_arrays(cfg: RunConfig, split: str, cond: str) -> tuple[np.ndarray, np.ndarray]:
-    """val = this run's fold (JPEG-matched pool, corrupted on the fly); test_a / test_b = raw test halves."""
+    """val = fold k of the 100 % split (JPEG-matched pool, corrupted on the fly); test_a / test_b = raw test halves."""
     if split == "val":
         x_all, y_all = real_train(cfg)
-        _, va = load_fold(split_dir(cfg), cfg.level, cfg.fold)
+        _, va = load_train_val(split_dir(cfg), cfg.level, cfg.fold)
         return C.corrupt(x_all[va], va, cond), y_all[va]
     if split in ("test_a", "test_b"):
         x_t, y_t = test_set(cfg)
@@ -99,7 +99,7 @@ def evaluate_run(run_dir: Path, split: str, conds: list[str] | None = None, devi
         clean_acc = m["acc"] if cond == "clean" else clean_acc
         rows.append({
             "run": cfg.name(), "backbone": cfg.backbone, "level": cfg.level, "fold": cfg.fold,
-            "variant": cfg.variant, "synth_ratio": cfg.synth_ratio, "split": split, "condition": cond,
+            "variant": cfg.variant, "tau": cfg.tau if cfg.synth else "", "split": split, "condition": cond,
             **{k: round(v, 6) for k, v in m.items()}, "delta_acc": round(clean_acc - m["acc"], 6),
             "n_real_seen": summary.get("seen_real", ""), "n_synth_seen": summary.get("seen_synth", ""),
             "git": git_state(),
@@ -113,6 +113,14 @@ def append_rows(path: Path, rows: list[dict]) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     new = not path.exists()
+    if not new:                                     # older column set (e.g. synth_ratio): rewrite in the new one
+        with open(path, newline="") as f:
+            r = csv.DictReader(f)
+            if r.fieldnames != CSV_FIELDS:
+                old = [{k: row.get(k, "") for k in CSV_FIELDS} for row in r]
+                with open(path, "w", newline="") as g:
+                    w = csv.DictWriter(g, fieldnames=CSV_FIELDS)
+                    w.writeheader(); w.writerows(old)
     with open(path, "a", newline="") as f:
         w = csv.DictWriter(f, fieldnames=CSV_FIELDS)
         if new:

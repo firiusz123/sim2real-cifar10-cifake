@@ -9,8 +9,10 @@ from typing import Any
 
 import yaml
 
-LEVELS = (5, 10, 25, 100)  # % of CIFAR-10 train per class
-VARIANTS = ("V0", "V1", "V2", "V3", "V4", "UB")
+LEVELS = (0, 20, 40, 60, 80, 100)  # % of CIFAR-10 train per class (real subset size)
+VARIANTS = ("V1", "S", "UB")       # V1 = real only + aug, S = real + pseudo-labelled FAKE, UB = teacher
+TAUS = (0.0, 0.70, 0.90)           # S: confidence filter levels (0 = all FAKE images)
+LEGACY_KEYS = ("synth_ratio",)     # in configs of runs made before rev. 4; read, then dropped
 
 
 @dataclass
@@ -28,16 +30,16 @@ class RunConfig:
     run_name: str = ""                        # auto-built if empty
     backbone: str = "cnn"                     # cnn | resnet18
     variant: str = "V1"
-    level: int = 5                            # 5 | 10 | 25 | 100
+    level: int = 100                          # one of LEVELS
     fold: int = 0                             # 0..n_folds-1; also the run seed
     n_folds: int = 3
     split_seed: int = 1234                    # fixes subsets, folds, test halves. Never changes.
 
-    # synthetic data (V2+)
-    teacher_run: str = ""                     # run dir of the fold's UB teacher
-    synth_ratio: int = 0                      # synthetic images per real image in a batch (0 = real only)
-    tau: float = 0.90                         # V3+: confidence filter
-    class_cap: bool = True                    # V3+: per-class cap
+    # synthetic data (variant S)
+    teacher_run: str = ""                     # run dir of the best-fold UB teacher of this backbone
+    synth: bool = False                       # add the pseudo-labelled FAKE set, pooled with the real subset
+    tau: float = 0.0                          # confidence filter (0 = keep all)
+    class_cap: bool = True                    # per-class cap after the filter
     loss: str = "ce"                          # ce | sce
     sce_alpha: float = 0.1
     sce_beta: float = 1.0
@@ -51,7 +53,7 @@ class RunConfig:
     cutmix_alpha: float = 1.0
 
     # optimisation (same for all variants at a given backbone x level)
-    steps: dict[int, int] = field(default_factory=lambda: {5: 4000, 10: 6000, 25: 10000, 100: 20000})
+    steps: dict[int, int] = field(default_factory=lambda: {lv: 20000 for lv in LEVELS})
     batch_size: int = 128
     lr: dict[str, float] = field(default_factory=lambda: {"cnn": 0.05, "resnet18": 0.02})
     momentum: float = 0.9
@@ -77,10 +79,9 @@ class RunConfig:
     def name(self) -> str:
         if self.run_name:
             return self.run_name
-        tag = f"{self.backbone}_p{self.level}_{self.variant}_f{self.fold}"
-        if self.synth_ratio > 1:
-            tag += f"_r{self.synth_ratio}"
-        return tag
+        if self.synth:
+            return f"{self.backbone}_p{self.level}_S_t{round(self.tau * 100):02d}_f{self.fold}"
+        return f"{self.backbone}_p{self.level}_{self.variant}_f{self.fold}"
 
     def run_dir(self) -> Path:
         return Path(self.paths.runs) / self.name()
@@ -96,7 +97,12 @@ def _set_dotted(d: dict, key: str, value: Any) -> None:
 def _from_dict(cls, d: dict):
     kwargs = {}
     fields = {f.name: f for f in dataclasses.fields(cls)}
+    if cls is RunConfig and "synth_ratio" in d:        # pre-rev.-4 run config
+        d = dict(d)
+        d.setdefault("synth", d["synth_ratio"] > 0)
     for k, v in d.items():
+        if cls is RunConfig and k in LEGACY_KEYS:
+            continue
         if k not in fields:
             raise KeyError(f"unknown config key '{k}' for {cls.__name__}")
         if k == "paths":
@@ -137,8 +143,12 @@ def validate(cfg: RunConfig) -> None:
     assert 0 <= cfg.fold < cfg.n_folds, cfg.fold
     assert cfg.loss in ("ce", "sce"), cfg.loss
     assert cfg.level in cfg.steps, f"no step budget for level {cfg.level}"
-    if cfg.synth_ratio > 0:
+    assert cfg.synth == (cfg.variant == "S"), "variant S <=> synth: true"
+    assert 0.0 <= cfg.tau < 1.0, cfg.tau
+    if cfg.synth:
         assert cfg.teacher_run, "synthetic runs need teacher_run"
+    if cfg.level == 0:
+        assert cfg.synth, "level 0 has no real images: only variant S"
 
 
 def to_dict(cfg: RunConfig) -> dict:

@@ -8,10 +8,15 @@ from torchvision.transforms import v2
 N_CLASSES = 10
 
 
-def norm_stats(x_train: np.ndarray) -> tuple[list[float], list[float]]:
-    """Per-channel mean/std on [0,1] scale, from the training images of this fold only."""
-    x = x_train.reshape(-1, 3).astype(np.float64) / 255.0
-    return x.mean(0).tolist(), x.std(0).tolist()
+def norm_stats(x_train: np.ndarray, chunk: int = 4096) -> tuple[list[float], list[float]]:
+    """Per-channel mean/std on [0,1] scale, from the training images of this run only.
+    Chunked sums, so large pooled sets (real + FAKE) don't need a float64 copy of the whole array."""
+    s, s2, n = np.zeros(3), np.zeros(3), 0
+    for i in range(0, len(x_train), chunk):
+        x = x_train[i:i + chunk].reshape(-1, 3).astype(np.float64) / 255.0
+        s += x.sum(0); s2 += (x * x).sum(0); n += len(x)
+    mean = s / n
+    return mean.tolist(), np.sqrt(np.maximum(s2 / n - mean ** 2, 0.0)).tolist()
 
 
 def eval_transform(mean, std) -> v2.Compose:
