@@ -2,7 +2,8 @@
 
     real subsets   stratified 5 % (250/class), 10 % (500/class), 25 % (1,250/class), 100 % (5,000/class),
                    nested, one fixed subset per level (index files, `split_seed` only)
-    CV folds       5 stratified folds per subset; fold k = validation, the other 4 = training
+    CV folds       n_folds stratified folds per subset; fold k = validation, the rest = training;
+                   nested: each image keeps its 100 % fold, so fold-k val is never in the fold-k UB teacher's train
     test halves    CIFAR-10 test split once into Test-A / Test-B: disjoint, stratified, 500/class each
     synthetic      CIFAKE FAKE only (never REAL), minus the leakage-audit and quality drop lists
 
@@ -28,7 +29,7 @@ from torch.utils.data import Dataset, Subset
 from s2r.config import LEVELS, RunConfig
 from s2r.data.cifar import load_cifar10
 from s2r.data.mixed import ArrayDataset
-from s2r.data.splits import (N_CLASSES, assign_folds, level_subset, load_fold, load_test_half, make_all,
+from s2r.data.splits import (N_CLASSES, load_fold, load_test_half, make_all, nested_splits,
                              split_test_halves)
 from s2r.data.store import real_train, split_dir, test_set
 
@@ -106,6 +107,11 @@ class DataSplitter:
         expected = make_all_in_memory(y, yt, self.levels, self.n_folds, self.seed)
         report: dict = {"levels": {}}
         prev: set[int] | None = None
+        top_fold: dict[int, int] | None = None              # image -> fold in the 100% split (teacher folds)
+        p_top = self.dir / f"p{max(self.levels)}.json"
+        if p_top.exists():
+            d_top = json.loads(p_top.read_text())
+            top_fold = dict(zip(d_top["indices"], d_top["fold"]))
         for lv in self.levels:
             p = self.dir / f"p{lv}.json"
             if not p.exists():
@@ -133,6 +139,9 @@ class DataSplitter:
             if prev is not None and not prev <= s:
                 errs.append(f"{tag}: smaller subset is not nested inside it")
             prev = s
+            if top_fold is not None and any(top_fold.get(i) != f for i, f in zip(idx.tolist(), fold.tolist())):
+                errs.append(f"{tag}: folds not nested in p{max(self.levels)} folds "
+                            "(student val would be in the UB teacher's training data)")
             if sorted(set(fold.tolist())) != list(range(self.n_folds)):
                 errs.append(f"{tag}: fold ids {sorted(set(fold.tolist()))}, expected 0..{self.n_folds - 1}")
             fc = np.stack([np.bincount(y[idx[fold == k]], minlength=N_CLASSES) for k in range(self.n_folds)])
@@ -205,9 +214,7 @@ class DataSplitter:
 
 def make_all_in_memory(y_train, y_test, levels, n_folds: int, seed: int) -> dict:
     """What make_all would write, without touching disk (for the hand-edit check)."""
-    out = {}
-    for lv in levels:
-        idx = level_subset(y_train, lv, seed)
-        out[f"p{lv}"] = {"indices": idx, "fold": assign_folds(y_train, idx, n_folds, seed)}
+    out = {f"p{lv}": {"indices": idx, "fold": fold}
+           for lv, (idx, fold) in nested_splits(y_train, levels, n_folds, seed).items()}
     out["test_a"], out["test_b"] = split_test_halves(y_test, seed)
     return out

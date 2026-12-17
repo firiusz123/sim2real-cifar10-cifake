@@ -1,4 +1,4 @@
-"""Nested stratified subsets (5/10/25/100 %), 5 stratified folds each, Test-A/Test-B halves.
+"""Nested stratified subsets (5/10/25/100 %), n_folds stratified folds each (nested in the 100 % folds), Test-A/Test-B halves.
 Writes the index files once (keeps existing ones unless --overwrite), then checks them against the spec."""
 import numpy as np
 from _cli import parse

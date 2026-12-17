@@ -41,7 +41,7 @@ This document revises the original plan (`plans/overview/Project Plan - Sim2Real
 | Item | Decision |
 |---|---|
 | Real training subsets | Stratified **5% (250/class), 10% (500/class), 25% (1,250/class)**, plus 100% for the upper bound. **One fixed subset per scarcity level**, saved as an index file and shared by every variant and seed. |
-| Validation set | **3-fold stratified cross-validation** of each subset (incl. 100%). In fold *k*, fold *k* (≈33%) is the validation set (early stopping and checkpoint choice only) and the other 2 folds are the training set. |
+| Validation set | **3-fold stratified cross-validation** of each subset (incl. 100%). In fold *k*, fold *k* (≈33%) is the validation set (early stopping and checkpoint choice only) and the other 2 folds are the training set. **Folds are nested:** every image keeps its 100% fold at every level, so a student's fold-*k* validation images are never in the fold-*k* UB teacher's training data. |
 | Test sets | Official CIFAR-10 test set (10,000 images), split once into two fixed, stratified, disjoint halves: **Test-A** (5,000, 500/class) for the real-only models (V0, V1, UB) and **Test-B** (5,000) for the fake:real models (V2–V4, V4-1:4). V1 and UB are also scored on Test-B, so the rescue/trap verdict and the gap-closed ratio use the same images. Never used for any selection. |
 | Synthetic pool | **CIFAKE FAKE only** (train + test folders, ~60k). An assert in the loader ensures no CIFAKE REAL file is ever read, because CIFAKE REAL *is* CIFAR-10, including its test set. |
 | JPEG matching | CIFAKE ships as JPEG. Estimate its quality from the quantization tables (`PIL.Image.open(f).quantization`). **Re-encode all real training and validation images at that quality, for every variant**, so the file format can't act as a real-vs-fake cue. The test set is **not** re-encoded. |
@@ -72,7 +72,7 @@ Students are **never** initialized from their teacher's weights. That would copy
 | V4-1:4 | Best ResNet configuration at real:synthetic = 1:4 | ratio | Does more synthetic data help or hurt? (**ResNet only**) |
 | UB | 100% real CIFAR-10 + classical augmentation | — | Upper bound. **This model is the teacher.** |
 
-**Pseudo-labelling.** For each backbone × fold, that fold's **UB teacher** (trained on 100% of CIFAR-10) labels the FAKE pool once. The same pool is shared by the students of all three scarcity levels with that backbone and fold (fold *k* teacher → fold *k* students, so the run seeds line up). The pool is saved together with its softmax confidences. The students' real validation folds are part of the teacher's training data; this is part of the accepted leakage.
+**Pseudo-labelling.** For each backbone × fold, that fold's **UB teacher** (trained on 100% of CIFAR-10) labels the FAKE pool once. The same pool is shared by the students of all three scarcity levels with that backbone and fold (fold *k* teacher → fold *k* students, so the run seeds line up). The pool is saved together with its softmax confidences. Because the folds are nested, the students' real validation folds lie inside the teacher's own validation fold, so the teacher never trained on them. Student validation accuracy and checkpoint choice are therefore not inflated by the teacher, and V0–V4 all select checkpoints under the same conditions. (The teacher's general knowledge still reaches the students through the FAKE labels; that is the accepted leakage above.)
 
 **Classical augmentation** is applied from V1 onwards to real and synthetic images alike. No noise, blur or JPEG augmentation is used in training, so the corruption test conditions stay unseen.
 
@@ -200,3 +200,4 @@ also optional 2D FFT spectra: real vs. FAKE images and clean vs. corrupted test 
 | 15 | Frozen linear probe vs. full fine-tuning | Full fine-tuning only | Not needed for the core question |
 | 16 | ROC/metrics unspecified | Macro ROC-AUC values; confusion + student−V1 difference matrices; saved `.npz` probabilities | Agreed analysis outputs |
 | 17 | One test set for all models | Two fixed stratified test halves: Test-A (real-only models), Test-B (fake:real models + V1) | Separate test sets per model family; V1 on Test-B keeps the verdict on the same images |
+| 18 | Folds drawn independently per level | **Nested folds:** p5/p10/p25 are drawn per class inside each p100 fold and keep that fold (p100 and the UB teachers unchanged) | Independent folds put ~2/3 of each student's val images in its teacher's training data, inflating V2–V4 val accuracy and biasing their checkpoint choice relative to V0/V1 |
