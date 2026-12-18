@@ -1,4 +1,4 @@
-"""Teacher (UB = 100 % real data, one fold) labels the FAKE pool. Saves softmax + Section 6.3 diagnostics in the teacher's run dir."""
+"""Teacher labels the FAKE pool. Main grid: UB (100 % real, one fold). Leakage control: V1 at the student's level. Saves softmax + Section 6.3 diagnostics in the teacher's run dir."""
 from __future__ import annotations
 
 import json
@@ -8,7 +8,7 @@ import numpy as np
 
 from s2r.config import from_dict
 from s2r.data.cifake import load_pool
-from s2r.data.splits import load_fold
+from s2r.data.splits import load_train_val
 from s2r.data.store import real_train, split_dir
 from s2r.evaluate import load_checkpoint, predict
 from s2r.pseudo.filter import class_counts, select
@@ -22,16 +22,16 @@ def label_pool(teacher_run: str | Path, device: str = "cuda", tau: float = 0.90)
     model, ck = load_checkpoint(teacher_run, device)
     cfg = from_dict(ck["cfg"])
     if cfg.variant != "UB":
-        print(f"warning: teacher run variant is {cfg.variant}, plan says teachers are UB (100 % real data)")
+        print(f"note: teacher is {cfg.variant} at {cfg.level} % real (leakage control, scripts/run_control.py)")
 
     x_fake, ids = load_pool(cfg.paths.artifacts, drop_flagged=True)
     p_fake = predict(model, x_fake, ck["mean"], ck["std"], device, amp=cfg.amp)
     np.savez_compressed(teacher_run / POOL_FILE, probs=p_fake.astype(np.float32), pred=p_fake.argmax(1),
                         conf=p_fake.max(1), ids=ids)
 
-    # teacher on its own real val fold (exact quality numbers)
+    # teacher on the 100 % val fold of its fold = the student's val (exact quality numbers)
     x_all, y_all = real_train(cfg)
-    _, va = load_fold(split_dir(cfg), cfg.level, cfg.fold)
+    _, va = load_train_val(split_dir(cfg), cfg.level, cfg.fold)
     p_val = predict(model, x_all[va], ck["mean"], ck["std"], device, amp=cfg.amp)
     diag = diagnostics(p_val, y_all[va], p_fake, tau, seed=cfg.seed)
     diag["teacher_run"] = str(teacher_run)

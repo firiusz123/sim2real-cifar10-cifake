@@ -8,6 +8,9 @@ def test_student_config_with_overrides():
     assert (c.variant, c.synth, c.backbone, c.level, c.fold, c.seed, c.tau, c.class_cap, c.loss) == \
         ("S", True, "resnet18", 40, 2, 2, 0.7, True, "ce")
     assert c.total_steps == 20000 and c.name() == "resnet18_p40_S_t70_f2"
+    c = load_config("configs/s.yaml", ["level=20", "fold=1", "teacher_run=runs/cnn_p20_V1_f1",
+                                       "run_name=cnn_p20_S_t00_f1_T20"])   # leakage control (run_control.py)
+    assert c.name() == "cnn_p20_S_t00_f1_T20" and c.run_dir().name == c.name()
     r = load_config("configs/v1.yaml", ["level=60", "fold=1"])
     assert r.name() == "cnn_p60_V1_f1" and not r.synth
 

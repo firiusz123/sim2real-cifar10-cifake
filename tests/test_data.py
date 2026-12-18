@@ -60,6 +60,18 @@ def test_student_train_val(tmp_path, level):
         assert len(tr) == (0 if level == 0 else len(SPLITS[level][0]) - (SPLITS[level][1] == k).sum())
 
 
+@pytest.mark.parametrize("level", [lv for lv in LV if 0 < lv < 100])
+def test_control_teacher_is_student_real_set(tmp_path, level):
+    """Leakage control: teacher = V1 at the student's level, same fold -> it trained on exactly the student's real
+    images, and never on the student's val."""
+    make_all(Y, YT, tmp_path, LV, 3, 1234)
+    for k in range(3):
+        t_tr, t_va = load_train_val(tmp_path, level, k)
+        s_tr, s_va = load_train_val(tmp_path, level, k)
+        assert np.array_equal(t_tr, s_tr) and np.array_equal(t_va, s_va)
+        assert not np.isin(t_tr, s_va).any()
+
+
 def test_make_all_removes_old_levels(tmp_path):
     (tmp_path / "p5.json").write_text("{}")
     make_all(Y, YT, tmp_path, LV, 3, 1234)

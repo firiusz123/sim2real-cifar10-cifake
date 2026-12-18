@@ -129,6 +129,8 @@ Robustness (mean Δ over all corruptions) gets a separate verdict using the same
 
 **Reading the verdict.** Because of the knowledge leakage, a *rescue* means "the full-data teacher's knowledge reached the student through the FAKE images", not "synthetic data fixes scarcity". A *trap* is the stronger finding: even with near-best pseudo-labels, the synthetic images hurt.
 
+**Leakage control (added after the first verdict, not decided in advance).** At 20 % real, S is retrained with FAKE labels from **V1 at 20 %** (same fold; it trained on exactly the student's real images) instead of the UB teacher: run `C` (`<bb>_p20_S_tXX_f<k>_T20`, `scripts/run_control.py`). C − V1 = what the FAKE images add without teacher leakage; S − C = what the full-data teacher adds. Same paired bootstrap and rule; 6 extra runs. Report it as exploratory.
+
 **Gap closed.** Also report (student − V1) / (teacher − V1) per backbone × real share × τ: the share of the gap to the full-data model that the synthetic route recovers.
 
 ### 6.5 Figures
