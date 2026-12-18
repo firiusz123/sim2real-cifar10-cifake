@@ -1,0 +1,128 @@
+[
+  {
+    "backbone": "cnn",
+    "real_pct": 20,
+    "tau": 0.0,
+    "control": "cnn_p20_S_t00_f1_T20",
+    "acc_control": 0.8266,
+    "acc_v1": 0.8264,
+    "fake_diff": 0.0002,
+    "fake_ci": [
+      -0.0096,
+      0.0096
+    ],
+    "fake_verdict": "no effect",
+    "kept": 33940,
+    "acc_s_ub": 0.84,
+    "leak_diff": 0.0134,
+    "leak_ci": [
+      0.0042,
+      0.0226
+    ]
+  },
+  {
+    "backbone": "cnn",
+    "real_pct": 20,
+    "tau": 0.7,
+    "control": "cnn_p20_S_t70_f1_T20",
+    "acc_control": 0.8344,
+    "acc_v1": 0.8264,
+    "fake_diff": 0.008,
+    "fake_ci": [
+      -0.0014,
+      0.0178
+    ],
+    "fake_verdict": "no effect",
+    "kept": 19970,
+    "acc_s_ub": 0.847,
+    "leak_diff": 0.0126,
+    "leak_ci": [
+      0.0038,
+      0.0212
+    ]
+  },
+  {
+    "backbone": "cnn",
+    "real_pct": 20,
+    "tau": 0.9,
+    "control": "cnn_p20_S_t90_f1_T20",
+    "acc_control": 0.8464,
+    "acc_v1": 0.8264,
+    "fake_diff": 0.02,
+    "fake_ci": [
+      0.0106,
+      0.029804999999999974
+    ],
+    "fake_verdict": "rescue",
+    "kept": 9680,
+    "acc_s_ub": 0.8464,
+    "leak_diff": 0.0,
+    "leak_ci": [
+      -0.0092,
+      0.0094
+    ]
+  },
+  {
+    "backbone": "resnet18",
+    "real_pct": 20,
+    "tau": 0.0,
+    "control": "resnet18_p20_S_t00_f2_T20",
+    "acc_control": 0.8888,
+    "acc_v1": 0.9012,
+    "fake_diff": -0.0124,
+    "fake_ci": [
+      -0.0208,
+      -0.004
+    ],
+    "fake_verdict": "trap",
+    "kept": 39000,
+    "acc_s_ub": 0.896,
+    "leak_diff": 0.0072,
+    "leak_ci": [
+      -0.0008049999999999913,
+      0.0152
+    ]
+  },
+  {
+    "backbone": "resnet18",
+    "real_pct": 20,
+    "tau": 0.7,
+    "control": "resnet18_p20_S_t70_f2_T20",
+    "acc_control": 0.8928,
+    "acc_v1": 0.9012,
+    "fake_diff": -0.0084,
+    "fake_ci": [
+      -0.016,
+      -0.0008
+    ],
+    "fake_verdict": "no effect",
+    "kept": 29750,
+    "acc_s_ub": 0.902,
+    "leak_diff": 0.0092,
+    "leak_ci": [
+      0.0018,
+      0.016804999999999973
+    ]
+  },
+  {
+    "backbone": "resnet18",
+    "real_pct": 20,
+    "tau": 0.9,
+    "control": "resnet18_p20_S_t90_f2_T20",
+    "acc_control": 0.8986,
+    "acc_v1": 0.9012,
+    "fake_diff": -0.0026,
+    "fake_ci": [
+      -0.010204999999999992,
+      0.0054
+    ],
+    "fake_verdict": "no effect",
+    "kept": 19490,
+    "acc_s_ub": 0.9052,
+    "leak_diff": 0.0066,
+    "leak_ci": [
+      -0.0006049999999999912,
+      0.013604999999999971
+    ]
+  }
+]

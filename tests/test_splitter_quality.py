@@ -20,18 +20,19 @@ def sp(tmp_path):
 
 def test_build_verifies_spec(sp):
     r = sp.verify()
-    assert r["ok"] and r["levels"]["p5"]["per_class"] == 250 and r["levels"]["p100"]["n"] == 50000
+    assert r["ok"] and r["levels"]["p20"]["per_class"] == 1000 and r["levels"]["p100"]["n"] == 50000
+    assert r["levels"]["p0"]["n"] == 0
     assert r["test"] == {"test_a": 5000, "test_b": 5000}
 
 
 def test_fold_indices_disjoint_tensors(sp):
-    tr, va = sp.fold_indices(10, 2)
-    assert tr.dtype == torch.long and len(tr) == 4000 and len(va) == 1000
+    tr, va = sp.fold_indices(20, 2)                 # train: 4/5 of p20; val: fold 2 of p100
+    assert tr.dtype == torch.long and len(tr) == 8000 and len(va) == 10000
     assert not set(tr.tolist()) & set(va.tolist())
 
 
 def test_verify_catches_hand_edit(sp):
-    p = sp.dir / "p5.json"
+    p = sp.dir / "p20.json"
     d = json.loads(p.read_text())
     d["fold"][0], d["fold"][1] = d["fold"][1], d["fold"][0]
     d["indices"][0] = d["indices"][1]               # repeated index
@@ -52,8 +53,9 @@ def test_verify_catches_test_overlap(sp):
 def test_datasets(sp):
     x = np.zeros((50000, 32, 32, 3), np.uint8)
     xt = np.zeros((10000, 32, 32, 3), np.uint8)
-    ds = sp.datasets(5, 0, x_train=x, x_test=xt)
-    assert ds.sizes() == {"train": 2000, "val": 500, "test_a": 5000, "test_b": 5000}
+    ds = sp.datasets(20, 0, x_train=x, x_test=xt)
+    assert ds.sizes() == {"train": 8000, "val": 10000, "test_a": 5000, "test_b": 5000}
+    assert sp.datasets(0, 0, x_train=x, x_test=xt).sizes()["train"] == 0
     img, y = ds.val[0]
     assert img.shape == (3, 32, 32) and 0 <= y < 10
 

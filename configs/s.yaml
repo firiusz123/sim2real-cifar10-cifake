@@ -1,0 +1,9 @@
+# Student: real subset (level %) + FAKE images pseudo-labelled by the backbone's best-fold UB teacher,
+# pooled into one set. Needs teacher_run= and fold= of that teacher (scripts/pick_teacher.py). tau in {0, 0.7, 0.9}.
+base: base.yaml
+variant: S
+synth: true
+tau: 0.0
+class_cap: true
+loss: ce
+augment: true

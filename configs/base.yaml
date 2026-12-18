@@ -8,7 +8,7 @@ paths:
 n_folds: 3
 split_seed: 1234
 batch_size: 128
-steps: {5: 4000, 10: 6000, 25: 10000, 100: 20000}   # placeholder; lock in Lab 2 after timing
+steps: {0: 20000, 20: 20000, 40: 20000, 60: 20000, 80: 20000, 100: 20000}   # same budget for every run (rev. 4)
 lr: {cnn: 0.05, resnet18: 0.02}
 momentum: 0.9
 weight_decay: 5.0e-4
